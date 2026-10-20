@@ -11,10 +11,13 @@
  * two users with the same password get different hashes. And it is SLOW on
  * purpose (BCRYPT_ROUNDS), so guessing billions of passwords takes years.
  */
+import bcrypt from 'bcrypt';
+import { BCRYPT_ROUNDS } from '../config';
+
 export async function hashPassword(password: string): Promise<string> {
-    throw new Error('hashPassword has not been written yet');
+    return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
 export async function passwordMatches(password: string, hash: string): Promise<boolean> {
-    throw new Error('passwordMatches has not been written yet');
+    return bcrypt.compare(password, hash);
 }
