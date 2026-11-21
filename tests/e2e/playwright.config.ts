@@ -24,6 +24,7 @@ import path from 'node:path';
 
 const CLIENT_PORT = 9100;
 const API_PORT = 4100;   // support/app.ts uses the same port
+const WOLFIEHOOD_PORT = 9200;
 /** the throwaway PostgreSQL that globalSetup.ts starts */
 export const DATABASE_PORT = Number(process.env.E2E_DATABASE_PORT ?? 54100);
 
@@ -55,7 +56,17 @@ export default defineConfig({
     projects: [
         {
             name: 'chrome',
+            testIgnore: '**/wolfiehood/**',
             use: { ...devices['Desktop Chrome'], channel: 'chrome' }
+        },
+        {
+            name: 'wolfiehood',
+            testMatch: '**/wolfiehood/*.spec.ts',
+            use: {
+                ...devices['Desktop Chrome'],
+                channel: 'chrome',
+                baseURL: `http://localhost:${WOLFIEHOOD_PORT}`
+            }
         }
     ],
 
@@ -81,6 +92,15 @@ export default defineConfig({
             cwd: path.join(ROOT, 'client'),
             env: { API_URL: `http://localhost:${API_PORT}` },
             url: `http://localhost:${CLIENT_PORT}/`,
+            reuseExistingServer: false,
+            stdout: 'ignore',
+            stderr: 'pipe',
+            timeout: 60_000
+        },
+        {
+            command: `npm run dev:wolfiehood -- --port ${WOLFIEHOOD_PORT}`,
+            cwd: path.join(ROOT, 'client'),
+            url: `http://localhost:${WOLFIEHOOD_PORT}/`,
             reuseExistingServer: false,
             stdout: 'ignore',
             stderr: 'pipe',

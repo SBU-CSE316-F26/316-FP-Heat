@@ -1,0 +1,244 @@
+:root {
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+    color: #252323;
+    background: #f3f0ef;
+    --wolfie-red: #a70a10;
+    --wolfie-dark-red: #7a060b;
+    --border: #e0d8d5;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+a {
+    color: var(--wolfie-red);
+}
+
+:focus-visible {
+    outline: 3px solid #16709b;
+    outline-offset: 3px;
+}
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--wolfie-red);
+    color: white;
+}
+
+.nav-bar,
+.page {
+    width: min(100% - 2rem, 86rem);
+    margin-inline: auto;
+}
+
+.nav-bar {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.5rem, 3vw, 3rem);
+    min-height: 4.5rem;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: inherit;
+    font-size: clamp(1rem, 2vw, 1.35rem);
+    font-weight: 750;
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+.brand img {
+    width: auto;
+    height: 2.3rem;
+}
+
+.nav-bar nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.nav-bar nav a,
+.account-menu summary {
+    display: block;
+    border-radius: 0.35rem;
+    padding: 0.55rem 0.75rem;
+    color: inherit;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.nav-bar nav a:hover,
+.nav-bar nav a[aria-current],
+.account-menu summary:hover,
+.account-menu[open] summary {
+    background: var(--wolfie-dark-red);
+}
+
+.site-header :focus-visible {
+    outline-color: white;
+}
+
+.account-menu {
+    position: relative;
+    margin-left: auto;
+}
+
+.account-menu summary {
+    display: list-item;
+    cursor: pointer;
+    list-style-position: inside;
+}
+
+.account-links {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    min-width: 10rem;
+    padding: 0.3rem;
+    border: 1px solid var(--border);
+    border-radius: 0.45rem;
+    background: white;
+    box-shadow: 0 8px 22px #29151726;
+}
+
+.account-links a {
+    display: block;
+    border-radius: 0.3rem;
+    padding: 0.5rem 0.65rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.account-links a:hover {
+    background: #f3f0ef;
+}
+
+.site-header .account-links :focus-visible {
+    outline-color: #16709b;
+    outline-offset: -2px;
+}
+
+.skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 3;
+    transform: translateY(-200%);
+    padding: 0.5rem 0.75rem;
+    background: white;
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+.page {
+    padding-block: clamp(1.5rem, 4vw, 3rem);
+    scroll-margin-top: 9rem;
+}
+
+.page h1 {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.welcome {
+    width: min(100%, 42rem);
+    margin: clamp(0rem, 5vw, 4rem) auto 0;
+    padding: clamp(1.4rem, 5vw, 3.5rem);
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    background: white;
+    text-align: center;
+}
+
+.welcome img {
+    width: min(9.5rem, 100%);
+    height: auto;
+    margin-bottom: 1rem;
+}
+
+.welcome h1 {
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    letter-spacing: -0.045em;
+}
+
+.welcome p {
+    max-width: 29rem;
+    margin: 0 auto;
+    color: #565050;
+}
+
+.welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    margin-top: 1.5rem;
+}
+
+.button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--wolfie-red);
+    border-radius: 0.35rem;
+    background: white;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.button:hover {
+    background: #fff4f3;
+}
+
+.button.primary {
+    background: var(--wolfie-red);
+    color: white;
+}
+
+.button.primary:hover {
+    background: var(--wolfie-dark-red);
+}
+
+.guest-link {
+    flex-basis: 100%;
+    margin-top: 0.1rem;
+    padding-block: 0.5rem;
+    font-weight: 650;
+    text-underline-offset: 0.18em;
+}
+
+@media (max-width: 42rem) {
+    .nav-bar {
+        flex-wrap: wrap;
+        column-gap: 0.5rem;
+        row-gap: 0.2rem;
+        padding-block: 0.5rem;
+    }
+
+    .nav-bar nav {
+        order: 1;
+        flex-basis: 100%;
+    }
+
+    .nav-bar nav a {
+        padding-inline: clamp(0.45rem, 2.4vw, 0.75rem);
+    }
+}

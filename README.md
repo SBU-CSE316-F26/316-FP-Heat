@@ -4,8 +4,9 @@ Wolfiehood is a CSE 316 stock research and simulated trading application. It
 uses React and TypeScript on the client, Express on Node.js, and PostgreSQL.
 
 The [Part 1 design](docs/design.pdf) and [OpenAPI contract](docs/openapi.yaml)
-are the feature references. The current setup starts the Wolfiehood React app
-and verifies its connection to PostgreSQL.
+are the feature references. The current app has a welcome page, guest
+navigation, and routes for the screens in the design. Account forms and
+market data will be added in their respective implementation phases.
 
 ## Local development
 
@@ -30,8 +31,10 @@ To preview a built client, run `npm run build` followed by `npm start`.
 ## Verification
 
 Run `npm run typecheck`, `npm test`, and `npm run test:e2e` from the repository
-root. The inherited HW4 suites exercise the reusable starter and start their
-own temporary PostgreSQL instances. The browser suite uses installed Chrome.
+root. The browser suite uses installed Chrome and includes a Wolfiehood
+navigation project. Run `npm run test:e2e -- --project=wolfiehood` to select
+that project. The inherited HW4 suites start their own temporary PostgreSQL
+instances.
 If its PostgreSQL port 54100 is in use, run
 `E2E_DATABASE_PORT=54103 npm run test:e2e` with a free port.
 
