@@ -41,16 +41,20 @@ export default function AvatarPicker({ user, label, disabled = false, onChoose }
     }
 
     return (
-        <div>
+        <div className="flex items-center gap-4">
             <Avatar user={{ email: user.email || '?', avatarUrl: previewUrl ?? user.avatarUrl }} size={4.5}
                     className="shadow-card" />
-            <div>
-                <label>
+            <div className="flex flex-col gap-2">
+                <label className={`w-fit rounded-control border border-grey-300 px-3.5 py-2 text-sm text-grey-900 ${
+                disabled
+                    ? 'cursor-not-allowed bg-grey-200 opacity-60'
+                    : 'cursor-pointer bg-sbu-white hover:bg-grey-100'
+            }`}>
                     {label}
                     <input id="avatar-input" type="file" accept="image/png,image/jpeg,image/webp"
                            disabled={disabled} onChange={handleChange} className="sr-only" />
                 </label>
-                <span>PNG, JPEG or WebP, under 1 MB</span>
+                <span className="text-xs text-grey-500">PNG, JPEG or WebP, under 1 MB</span>
                 {problem && <span role="alert" className="text-[0.875rem] text-sbu-red">{problem}</span>}
             </div>
         </div>

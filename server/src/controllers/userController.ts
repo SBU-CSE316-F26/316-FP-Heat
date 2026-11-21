@@ -1,3 +1,5 @@
+import { hashPassword, passwordMatches } from '../auth/passwords';
+
 /**
  * userController.ts
  *
@@ -17,6 +19,54 @@ export async function getMe(req: Request, res: Response<UserDTO>) {
     const [user] = await query<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [currentUserId(req)]);
     res.json(toUserJSON(existing(user)));
 }
+
+/** PUT /api/users/me/password */
+export async function changePassword(req: Request, res: Response) {
+    const { currentPassword, newPassword } = req.body ?? {};
+
+    // Check that both passwords are provided.
+    if (
+        typeof currentPassword !== 'string' ||
+        typeof newPassword !== 'string'
+    ) {
+        throw new HttpError(400, 'Both passwords are required.');
+    }
+
+    // New passwords must be at least 8 characters long.
+    if (newPassword.length < 8) {
+        throw new HttpError(400, 'Password must be at least 8 characters.');
+    }
+
+    // Find the currently logged-in user.
+    const userId = currentUserId(req);
+
+    const [user] = await query<{ password_hash: string }>(
+        'SELECT password_hash FROM users WHERE id = $1',
+        [userId]
+    );
+
+    // Check whether the account still exists.
+    const { password_hash } = existing(user);
+
+    // Verify the current password.
+    if (!(await passwordMatches(currentPassword, password_hash))) {
+        throw new HttpError(400, 'The current password is not correct.');
+    }
+
+
+    // Hash the new password before storing it.
+    const newHash = await hashPassword(newPassword);
+
+    // Update this user's password.
+    await query(
+        'UPDATE users SET password_hash = $1 WHERE id = $2',
+        [newHash, userId]
+    );
+
+    // Success: no response body.
+    res.sendStatus(204);
+}
+
 
 /** GET /api/users/me/avatar, the image itself */
 export async function getAvatar(req: Request, res: Response) {

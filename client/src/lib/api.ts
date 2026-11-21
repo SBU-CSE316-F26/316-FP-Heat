@@ -27,7 +27,7 @@ export class ApiError extends Error {
  * Called when the server says the login has run out (a 401 from anything but
  * the login form itself). SessionContext sets it to send the user to log in.
  */
-let onUnauthorized: () => void = () => {};
+let onUnauthorized: () => void = () => { };
 
 export function setUnauthorizedHandler(handler: () => void) {
     onUnauthorized = handler;
@@ -44,7 +44,7 @@ let queue: Promise<unknown> = Promise.resolve();
 function request<T>(method: string, url: string, body?: unknown): Promise<T> {
     const result = queue.then(() => send<T>(method, url, body));
     // the next request waits for this one whether it worked or not
-    queue = result.catch(() => {});
+    queue = result.catch(() => { });
     return result;
 }
 
@@ -80,7 +80,7 @@ export const register = (email: string, password: string) =>
     request<UserDTO>('POST', '/api/auth/register', { email, password });
 
 export async function login(email: string, password: string): Promise<UserDTO> {
-    throw new ApiError('api.login has not been written yet.');
+    return request<UserDTO>('POST', '/api/auth/login', { email, password });
 }
 
 export const logout = () => request<null>('POST', '/api/auth/logout');
@@ -88,7 +88,10 @@ export const logout = () => request<null>('POST', '/api/auth/logout');
 export const getMe = () => request<UserDTO>('GET', '/api/users/me');
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<null> {
-    throw new ApiError('api.changePassword has not been written yet.');
+    return request<null>('PUT', '/api/users/me/password', {
+        currentPassword,
+        newPassword
+    });
 }
 
 export function uploadAvatar(file: File): Promise<UserDTO> {

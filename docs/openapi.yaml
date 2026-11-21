@@ -1,0 +1,1848 @@
+openapi: 3.0.3
+info:
+  title: Wolfiehood API
+  version: 1.0.0
+  description: |
+    REST API for Wolfiehood, a stock-research and simulated-trading application.
+    Market prices are end-of-day prices imported into PostgreSQL. Request handlers
+    never fetch live prices from a market-data provider. All money is simulated.
+servers:
+- url: http://localhost:4000/api
+  description: Local development server
+tags:
+- name: Authentication
+- name: Account
+- name: Markets
+- name: Stocks
+- name: Trending
+- name: Lists
+- name: Comments
+- name: Portfolio
+- name: Investors
+paths:
+  "/auth/register":
+    post:
+      tags:
+      - Authentication
+      summary: Create a user account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/RegisterRequest"
+      responses:
+        '201':
+          description: Account created; user is not logged in automatically.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/UserPublic"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '409':
+          description: Email address is already registered.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/auth/login":
+    post:
+      tags:
+      - Authentication
+      summary: Log in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/LoginRequest"
+      responses:
+        '200':
+          description: Login successful; sets an HttpOnly authentication cookie.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: HttpOnly, Secure in production, SameSite cookie.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AuthResponse"
+        '401':
+          description: Same generic message for unknown email and incorrect password.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+  "/auth/logout":
+    post:
+      tags:
+      - Authentication
+      summary: Log out the current user
+      responses:
+        '204':
+          description: Logged out and authentication cookie cleared.
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+      security:
+      - cookieAuth: []
+  "/auth/me":
+    get:
+      tags:
+      - Authentication
+      summary: Get the current authenticated user
+      responses:
+        '200':
+          description: Current user.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/UserPrivate"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+      security:
+      - cookieAuth: []
+  "/account":
+    patch:
+      tags:
+      - Account
+      summary: Update the current user's account settings
+      description: Email cannot be changed. If changing password, currentPassword
+        is required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UpdateAccountRequest"
+      responses:
+        '200':
+          description: Account updated.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/UserPrivate"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '401':
+          description: Not logged in or current password is incorrect.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      security:
+      - cookieAuth: []
+  "/markets/overview":
+    get:
+      tags:
+      - Markets
+      summary: Get the market overview for the latest imported trading date
+      security: []
+      responses:
+        '200':
+          description: Market overview, sector performance, gainers, losers and active
+            stocks.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/MarketOverview"
+        '503':
+          description: No daily prices have been imported yet.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/stocks":
+    get:
+      tags:
+      - Stocks
+      summary: Search, filter, sort and page through securities
+      security: []
+      parameters:
+      - name: q
+        in: query
+        description: Symbol or security-name substring
+        schema:
+          type: string
+      - name: index
+        in: query
+        schema:
+          type: string
+          enum:
+          - SP500
+          - DOW30
+          - NASDAQ
+      - name: sector
+        in: query
+        schema:
+          type: string
+      - name: type
+        in: query
+        schema:
+          type: string
+          enum:
+          - STOCK
+          - ETF
+      - name: minPrice
+        in: query
+        schema:
+          type: number
+          minimum: 0
+      - name: maxPrice
+        in: query
+        schema:
+          type: number
+          minimum: 0
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - symbol
+          - name
+          - price
+          - dayChange
+          - volume
+          default: symbol
+      - name: order
+        in: query
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: asc
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+      responses:
+        '200':
+          description: Matching securities and pagination metadata. Filtering and
+            sorting occur on the server.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StockPage"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+  "/stocks/by-symbol/{symbol}":
+    get:
+      tags:
+      - Stocks
+      summary: Get stock research details by exact symbol
+      description: Loads the browser route /stocks/:symbol, including on reload and
+        direct links. Match symbols case-insensitively. Use the returned integer id
+        for stock comments, published lists, draft items, and trades.
+      security: []
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 10
+      responses:
+        '200':
+          description: Stock metadata, latest price, statistics, returns, fundamentals
+            and rating summary.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StockDetail"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+  "/stocks/{stockId}":
+    get:
+      tags:
+      - Stocks
+      summary: Get stock research details
+      security: []
+      parameters:
+      - "$ref": "#/components/parameters/StockId"
+      responses:
+        '200':
+          description: Stock metadata, latest price, statistics, returns, fundamentals
+            and rating summary.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StockDetail"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+  "/stocks/{stockId}/lists":
+    get:
+      tags:
+      - Stocks
+      - Lists
+      summary: Get published lists that contain a stock
+      security: []
+      parameters:
+      - "$ref": "#/components/parameters/StockId"
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Published lists containing the stock.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ListPage"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+  "/trending":
+    get:
+      tags:
+      - Trending
+      summary: Get the current top 25 trending stocks
+      security: []
+      description: |
+        Computes from each user's latest published opinion for each stock at request
+        time. Strong Buy=2, Buy=1, Hold=0, Sell=-1, Strong Sell=-2. Ties sort by symbol.
+      responses:
+        '200':
+          description: Current ranking and explanation of the score.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TrendingResponse"
+  "/lists":
+    post:
+      tags:
+      - Lists
+      summary: Create a new empty draft list
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateListRequest"
+      responses:
+        '201':
+          description: Draft created.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ListDetail"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+      security:
+      - cookieAuth: []
+    get:
+      tags:
+      - Lists
+      summary: Find and sort recommendation lists
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - name: owner
+        in: query
+        description: Username substring
+        schema:
+          type: string
+      - name: symbol
+        in: query
+        description: Only lists containing this symbol
+        schema:
+          type: string
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - date
+          - likes
+          - comments
+          - owner
+          - stockCount
+          default: date
+      - name: order
+        in: query
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: desc
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: For a logged-in user with no filters, returns their lists;
+            for a guest, returns published lists only.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ListPage"
+      description: A session is optional. Without filters, signed-in users see their
+        own lists. Guests see published lists. A draft is visible only to its owner.
+  "/lists/{listId}":
+    get:
+      tags:
+      - Lists
+      summary: Get a list and its visible details
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      responses:
+        '200':
+          description: List details. Drafts are returned only to their owner.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ListDetail"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      description: A session is optional. A draft requested by anyone other than its
+        owner returns 404.
+    patch:
+      tags:
+      - Lists
+      summary: Save changes to an owned draft
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UpdateDraftRequest"
+      responses:
+        '200':
+          description: Draft saved atomically.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ListDetail"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: List is already published or contains duplicate stocks.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      security:
+      - cookieAuth: []
+    delete:
+      tags:
+      - Lists
+      summary: Delete an owned draft or published list
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      responses:
+        '204':
+          description: List, items, comments, and likes deleted. Copies are unaffected.
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+  "/lists/{listId}/publish":
+    post:
+      tags:
+      - Lists
+      summary: Publish an owned non-empty draft
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      responses:
+        '200':
+          description: Published; current opinions are updated in the same transaction.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ListDetail"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: List is already published or is empty.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      security:
+      - cookieAuth: []
+  "/lists/{listId}/copy":
+    post:
+      tags:
+      - Lists
+      summary: Deep-copy a visible list into a new owned draft
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      responses:
+        '201':
+          description: New independent draft created.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ListDetail"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+  "/lists/{listId}/items":
+    post:
+      tags:
+      - Lists
+      summary: Add a stock and rating to an owned draft
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/AddListItemRequest"
+      responses:
+        '201':
+          description: Stock added.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ListItem"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: Stock is already in this draft or list is published.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      security:
+      - cookieAuth: []
+  "/lists/{listId}/items/{itemId}":
+    patch:
+      tags:
+      - Lists
+      summary: Edit a stock's rating, target price, note or position in a draft
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      - "$ref": "#/components/parameters/ItemId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UpdateListItemRequest"
+      responses:
+        '200':
+          description: List item updated.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ListItem"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: List is published and immutable.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      security:
+      - cookieAuth: []
+    delete:
+      tags:
+      - Lists
+      summary: Remove a stock from an owned draft
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      - "$ref": "#/components/parameters/ItemId"
+      responses:
+        '204':
+          description: Item removed.
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: Published lists cannot be changed.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      security:
+      - cookieAuth: []
+  "/lists/{listId}/like":
+    put:
+      tags:
+      - Lists
+      summary: Like a list (idempotent)
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      responses:
+        '200':
+          description: Like recorded; returns updated count and current-user state.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LikeResult"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+    delete:
+      tags:
+      - Lists
+      summary: Remove the current user's like from a list
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      responses:
+        '200':
+          description: Like removed if present.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LikeResult"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+  "/stocks/{stockId}/comments":
+    get:
+      tags:
+      - Comments
+      summary: Get comments for a stock
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - "$ref": "#/components/parameters/StockId"
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - newest
+          - mostLiked
+          default: newest
+      responses:
+        '200':
+          description: Root comments with replies (replies oldest first).
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CommentCollection"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      description: A session is optional. A session personalizes like state.
+    post:
+      tags:
+      - Comments
+      summary: Post a comment on a stock
+      parameters:
+      - "$ref": "#/components/parameters/StockId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateCommentRequest"
+      responses:
+        '201':
+          description: Comment created.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Comment"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+  "/lists/{listId}/comments":
+    get:
+      tags:
+      - Comments
+      summary: Get comments for a list
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - newest
+          - mostLiked
+          default: newest
+      responses:
+        '200':
+          description: Root comments with replies (replies oldest first).
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CommentCollection"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      description: A session is optional. A draft list is accessible only to its owner.
+        A session personalizes like state.
+    post:
+      tags:
+      - Comments
+      summary: Post a comment on a list
+      parameters:
+      - "$ref": "#/components/parameters/ListId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateCommentRequest"
+      responses:
+        '201':
+          description: Comment created.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Comment"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+  "/comments/{commentId}/replies":
+    post:
+      tags:
+      - Comments
+      summary: Reply to a root comment (one reply level only)
+      parameters:
+      - "$ref": "#/components/parameters/CommentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateCommentRequest"
+      responses:
+        '201':
+          description: Reply created beneath the root comment.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Comment"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+  "/comments/{commentId}":
+    patch:
+      tags:
+      - Comments
+      summary: Edit a comment written by the current user
+      parameters:
+      - "$ref": "#/components/parameters/CommentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UpdateCommentRequest"
+      responses:
+        '200':
+          description: Comment updated and marked edited.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Comment"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+    delete:
+      tags:
+      - Comments
+      summary: Delete a comment written by the current user, including its replies
+      parameters:
+      - "$ref": "#/components/parameters/CommentId"
+      responses:
+        '204':
+          description: Comment and replies deleted.
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+  "/comments/{commentId}/like":
+    put:
+      tags:
+      - Comments
+      summary: Like a comment (idempotent)
+      parameters:
+      - "$ref": "#/components/parameters/CommentId"
+      responses:
+        '200':
+          description: Like recorded; returns updated count.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LikeResult"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+    delete:
+      tags:
+      - Comments
+      summary: Remove the current user's comment like
+      parameters:
+      - "$ref": "#/components/parameters/CommentId"
+      responses:
+        '200':
+          description: Like removed if present.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LikeResult"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      security:
+      - cookieAuth: []
+  "/portfolio":
+    get:
+      tags:
+      - Portfolio
+      summary: Get the current user's portfolio and paged trade history
+      responses:
+        '200':
+          description: Equity, return, cash, holdings, positions and trade history.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Portfolio"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+      security:
+      - cookieAuth: []
+  "/portfolio/trades":
+    get:
+      tags:
+      - Portfolio
+      summary: Get a page of the current user's trade history
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+      responses:
+        '200':
+          description: Trades ordered newest first.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TradePage"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+      security:
+      - cookieAuth: []
+  "/trades":
+    post:
+      tags:
+      - Portfolio
+      summary: Buy or sell shares at the latest imported close
+      description: Server rechecks every trading rule and commits trade, cash and
+        position changes in one database transaction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/TradeRequest"
+      responses:
+        '201':
+          description: Trade filled immediately at the latest imported closing price.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TradeResult"
+        '400':
+          "$ref": "#/components/responses/ValidationError"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '409':
+          description: Insufficient cash, insufficient shares, or no imported close
+            available.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      security:
+      - cookieAuth: []
+  "/portfolio/reset":
+    post:
+      tags:
+      - Portfolio
+      summary: Restore the current user's portfolio to its starting state
+      responses:
+        '200':
+          description: Positions and trades cleared; cash restored to 100000. Lists
+            and comments remain.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PortfolioSummary"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+      security:
+      - cookieAuth: []
+  "/investors":
+    get:
+      tags:
+      - Investors
+      summary: Find investors and sort leaderboard rows
+      security: []
+      parameters:
+      - name: q
+        in: query
+        description: Username substring
+        schema:
+          type: string
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - return
+          - publishedLists
+          - username
+          default: return
+      - name: order
+        in: query
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: desc
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+      responses:
+        '200':
+          description: Investors with public returns ranked ahead of private portfolios;
+            private return is not disclosed.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/InvestorPage"
+  "/investors/{userId}":
+    get:
+      tags:
+      - Investors
+      summary: Get a public investor profile
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - "$ref": "#/components/parameters/UserId"
+      responses:
+        '200':
+          description: Public identity and published lists; holdings and return only
+            if portfolio sharing is enabled.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/InvestorProfile"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+      description: A session is optional. For a private portfolio, omit positions
+        and suppress totalReturn unless the requester is the profile owner. Published
+        lists remain visible.
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: wolfiehood_session
+  parameters:
+    StockId:
+      name: stockId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+    ListId:
+      name: listId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+    CommentId:
+      name: commentId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+  responses:
+    Unauthorized:
+      description: Authentication required.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Forbidden:
+      description: Authenticated user does not own or have permission to modify this
+        resource.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found or not visible to this user.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    ValidationError:
+      description: Request validation failed.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/ValidationError"
+  schemas:
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+    ValidationError:
+      type: object
+      required:
+      - error
+      - fields
+      properties:
+        error:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+    RegisterRequest:
+      type: object
+      required:
+      - email
+      - username
+      - password
+      - passwordConfirmation
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        username:
+          type: string
+          minLength: 1
+          maxLength: 40
+        password:
+          type: string
+          minLength: 8
+        passwordConfirmation:
+          type: string
+          minLength: 8
+        avatarDataUrl:
+          type: string
+          description: Optional PNG/JPEG/WebP image under 1 MB.
+    LoginRequest:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    AuthResponse:
+      type: object
+      required:
+      - user
+      properties:
+        user:
+          "$ref": "#/components/schemas/UserPrivate"
+    UpdateAccountRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 40
+        avatarDataUrl:
+          type: string
+          nullable: true
+        sharePortfolio:
+          type: boolean
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+        newPasswordConfirmation:
+          type: string
+          minLength: 8
+    UserPublic:
+      type: object
+      required:
+      - id
+      - username
+      - avatarUrl
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        username:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+    UserPrivate:
+      allOf:
+      - "$ref": "#/components/schemas/UserPublic"
+      - type: object
+        required:
+        - email
+        - sharePortfolio
+        - cash
+        properties:
+          email:
+            type: string
+            format: email
+          sharePortfolio:
+            type: boolean
+          cash:
+            type: number
+            format: double
+    StockSummary:
+      type: object
+      required:
+      - id
+      - symbol
+      - name
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        symbol:
+          type: string
+        name:
+          type: string
+        latestPrice:
+          type: number
+          nullable: true
+        dayChange:
+          type: number
+          nullable: true
+        dayChangePercent:
+          type: number
+          nullable: true
+        volume:
+          type: integer
+          format: int64
+          nullable: true
+    StockPage:
+      type: object
+      required:
+      - items
+      - page
+      - pageSize
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/StockSummary"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+    MarketOverview:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        simulatedDataNotice:
+          type: string
+        indexCards:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              equalWeightValue:
+                type: number
+              dayChange:
+                type: number
+              advancers:
+                type: integer
+              decliners:
+                type: integer
+        sectors:
+          type: array
+          items:
+            type: object
+            properties:
+              sector:
+                type: string
+              dayChangePercent:
+                type: number
+        topGainers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/StockSummary"
+        topLosers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/StockSummary"
+        mostActive:
+          type: array
+          items:
+            "$ref": "#/components/schemas/StockSummary"
+    StockDetail:
+      allOf:
+      - "$ref": "#/components/schemas/StockSummary"
+      - type: object
+        properties:
+          exchange:
+            type: string
+            nullable: true
+          sector:
+            type: string
+            nullable: true
+          type:
+            type: string
+            enum:
+            - STOCK
+            - ETF
+          indexes:
+            type: array
+            items:
+              type: string
+          statistics:
+            type: object
+            properties:
+              open:
+                type: number
+                nullable: true
+              dayHigh:
+                type: number
+                nullable: true
+              dayLow:
+                type: number
+                nullable: true
+              week52High:
+                type: number
+                nullable: true
+              week52Low:
+                type: number
+                nullable: true
+              averageVolume:
+                type: integer
+                format: int64
+                nullable: true
+              marketCap:
+                type: number
+                nullable: true
+              peRatio:
+                type: number
+                nullable: true
+          returns:
+            type: object
+            additionalProperties:
+              type: number
+              nullable: true
+          fundamentals:
+            type: object
+            nullable: true
+            properties:
+              fiscalYear:
+                type: integer
+              revenue:
+                type: number
+                nullable: true
+              netIncome:
+                type: number
+                nullable: true
+              eps:
+                type: number
+                nullable: true
+              assets:
+                type: number
+                nullable: true
+              liabilities:
+                type: number
+                nullable: true
+              equity:
+                type: number
+                nullable: true
+          ratingSummary:
+            type: object
+            properties:
+              strongBuy:
+                type: integer
+              buy:
+                type: integer
+              hold:
+                type: integer
+              sell:
+                type: integer
+              strongSell:
+                type: integer
+              averageTargetPrice:
+                type: number
+                nullable: true
+    TrendingResponse:
+      type: object
+      required:
+      - asOfDate
+      - scoringExplanation
+      - items
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        scoringExplanation:
+          type: string
+        items:
+          type: array
+          maxItems: 25
+          items:
+            type: object
+            properties:
+              rank:
+                type: integer
+              stock:
+                "$ref": "#/components/schemas/StockSummary"
+              score:
+                type: integer
+              investorCount:
+                type: integer
+              bullishCount:
+                type: integer
+              bearishCount:
+                type: integer
+    CreateListRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+    UpdateDraftRequest:
+      type: object
+      required:
+      - items
+      properties:
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ListItemInput"
+    ListItemInput:
+      type: object
+      required:
+      - stockId
+      - rating
+      - position
+      properties:
+        stockId:
+          type: integer
+          format: int32
+          minimum: 1
+        rating:
+          type: string
+          enum:
+          - STRONG_BUY
+          - BUY
+          - HOLD
+          - SELL
+          - STRONG_SELL
+        targetPrice:
+          type: number
+          minimum: 0
+          nullable: true
+        note:
+          type: string
+          maxLength: 1000
+          nullable: true
+        position:
+          type: integer
+          minimum: 0
+    AddListItemRequest:
+      allOf:
+      - "$ref": "#/components/schemas/ListItemInput"
+    UpdateListItemRequest:
+      type: object
+      properties:
+        rating:
+          type: string
+          enum:
+          - STRONG_BUY
+          - BUY
+          - HOLD
+          - SELL
+          - STRONG_SELL
+        targetPrice:
+          type: number
+          minimum: 0
+          nullable: true
+        note:
+          type: string
+          maxLength: 1000
+          nullable: true
+        position:
+          type: integer
+          minimum: 0
+    ListItem:
+      allOf:
+      - "$ref": "#/components/schemas/ListItemInput"
+      - type: object
+        properties:
+          id:
+            type: integer
+            format: int32
+            minimum: 1
+          symbol:
+            type: string
+          name:
+            type: string
+    ListSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        title:
+          type: string
+          description: Published timestamp title or Draft
+        owner:
+          "$ref": "#/components/schemas/UserPublic"
+        description:
+          type: string
+          nullable: true
+        stockPreview:
+          type: array
+          items:
+            type: string
+        stockCount:
+          type: integer
+        likeCount:
+          type: integer
+        commentCount:
+          type: integer
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+    ListPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ListSummary"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+    ListDetail:
+      allOf:
+      - "$ref": "#/components/schemas/ListSummary"
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              "$ref": "#/components/schemas/ListItem"
+          isLikedByCurrentUser:
+            type: boolean
+          canEdit:
+            type: boolean
+    LikeResult:
+      type: object
+      properties:
+        likeCount:
+          type: integer
+        likedByCurrentUser:
+          type: boolean
+    CreateCommentRequest:
+      type: object
+      required:
+      - body
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    UpdateCommentRequest:
+      type: object
+      required:
+      - body
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        body:
+          type: string
+        author:
+          "$ref": "#/components/schemas/UserPublic"
+        createdAt:
+          type: string
+          format: date-time
+        edited:
+          type: boolean
+        likeCount:
+          type: integer
+        likedByCurrentUser:
+          type: boolean
+        replies:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Comment"
+    CommentCollection:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Comment"
+    TradeRequest:
+      type: object
+      required:
+      - stockId
+      - side
+      - shares
+      properties:
+        stockId:
+          type: integer
+          format: int32
+          minimum: 1
+        side:
+          type: string
+          enum:
+          - BUY
+          - SELL
+        shares:
+          type: integer
+          minimum: 1
+    TradeResult:
+      type: object
+      properties:
+        trade:
+          type: object
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            side:
+              type: string
+            shares:
+              type: integer
+            fillPrice:
+              type: number
+            total:
+              type: number
+            executedAt:
+              type: string
+              format: date-time
+        portfolio:
+          "$ref": "#/components/schemas/PortfolioSummary"
+    Position:
+      type: object
+      properties:
+        stock:
+          "$ref": "#/components/schemas/StockSummary"
+        shares:
+          type: integer
+        averageCost:
+          type: number
+        marketValue:
+          type: number
+        gain:
+          type: number
+    PortfolioSummary:
+      type: object
+      properties:
+        cash:
+          type: number
+        holdingsValue:
+          type: number
+        equity:
+          type: number
+        totalReturn:
+          type: number
+        asOfDate:
+          type: string
+          format: date
+    Portfolio:
+      allOf:
+      - "$ref": "#/components/schemas/PortfolioSummary"
+      - type: object
+        properties:
+          positions:
+            type: array
+            items:
+              "$ref": "#/components/schemas/Position"
+          trades:
+            type: array
+            items:
+              "$ref": "#/components/schemas/Trade"
+          tradePage:
+            type: integer
+          tradePageSize:
+            type: integer
+          tradeTotal:
+            type: integer
+    Trade:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        symbol:
+          type: string
+        side:
+          type: string
+          enum:
+          - BUY
+          - SELL
+        shares:
+          type: integer
+        fillPrice:
+          type: number
+        total:
+          type: number
+        executedAt:
+          type: string
+          format: date-time
+    TradePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Trade"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+    InvestorRow:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        username:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        totalReturn:
+          type: number
+          nullable: true
+          description: Null means Private.
+        publishedListCount:
+          type: integer
+        rank:
+          type: integer
+          nullable: true
+        portfolioPrivate:
+          type: boolean
+    InvestorPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/InvestorRow"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+    InvestorProfile:
+      allOf:
+      - "$ref": "#/components/schemas/InvestorRow"
+      - type: object
+        properties:
+          positions:
+            type: array
+            nullable: true
+            description: Omitted or null when portfolio is private; never expose private
+              holdings.
+            items:
+              "$ref": "#/components/schemas/Position"
+          publishedLists:
+            type: array
+            items:
+              "$ref": "#/components/schemas/ListSummary"

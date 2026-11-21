@@ -1,13 +1,13 @@
 {
-    "name": "cse316-hw4",
+    "name": "wolfiehood",
     "version": "1.0.0",
-    "description": "Wolfie Lists - CSE 316 Homework 4. React (Vite) and an Express API in TypeScript, on PostgreSQL, with user accounts.",
+    "description": "Wolfiehood stock research and simulated trading",
     "author": "CSE 316 - Stony Brook University",
     "license": "UNLICENSED",
     "private": true,
     "type": "module",
     "engines": {
-        "node": ">=20.19.0"
+        "node": "^22.22.0 || >=24.0.0"
     },
     "workspaces": [
         "shared",
@@ -15,10 +15,10 @@
         "client"
     ],
     "scripts": {
-        "dev": "concurrently --names server,client --prefix-colors blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+        "dev": "concurrently --kill-others --names server,client \"npm run dev:wolfiehood -w server\" \"npm run dev:wolfiehood -w client\"",
         "seed": "npm run seed -w server",
-        "build": "npm run build -w client",
-        "start": "concurrently --names server,client --prefix-colors blue,magenta \"npm start -w server\" \"npm start -w client\"",
+        "build": "npm run build:wolfiehood -w client",
+        "start": "concurrently --kill-others --names server,client \"npm run start:wolfiehood -w server\" \"npm run preview:wolfiehood -w client\"",
         "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
         "test": "npm test -w server && npm test -w client",
         "test:server": "npm test -w server",

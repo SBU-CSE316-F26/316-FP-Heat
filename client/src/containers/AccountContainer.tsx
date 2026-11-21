@@ -51,25 +51,25 @@ export default function AccountContainer() {
     }
 
     return (
-        <section aria-label="Account">
-            <div>
-                <Link to="/lists">
+        <section aria-label="Account" className="flex-1 overflow-y-auto bg-grey-100 px-4 py-6">
+            <div className="mx-auto flex w-full max-w-[30rem] flex-col gap-6">
+                <Link to="/lists" className="w-fit font-medium text-sbu-red hover:underline">
                     ← Back to your lists
                 </Link>
 
-                <div>
-                    <h2>Your Account</h2>
-                    <p id="account-email">{user.email}</p>
+                <div className="rounded-card bg-sbu-white p-6 shadow-card">
+                    <h2 className="mb-4 text-lg font-bold">Your Account</h2>
+                    <p id="account-email" className="mb-4 text-grey-900">{user.email}</p>
                     <AvatarPicker user={user} label={isUploading ? 'Uploading…' : 'Change Avatar'}
                                   disabled={isUploading} onChoose={changeAvatar} />
                 </div>
 
-                <div>
-                    <h2>Change Your Password</h2>
+                <div className="rounded-card bg-sbu-white p-6 shadow-card">
+                    <h2 className="mb-4 text-lg font-bold">Change Your Password</h2>
                     <Form id="password-form" onSubmit={changePassword}>
                         <Form.Error />
                         {passwordChanged && (
-                            <p role="status">
+                            <p role="status" className="mb-4 text-completed-mark">
                                 Your password has been changed.
                             </p>
                         )}

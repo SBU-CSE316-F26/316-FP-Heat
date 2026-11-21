@@ -9,7 +9,7 @@ import type { Request, Response } from 'express';
 import { MIN_PASSWORD_LENGTH, type UserDTO } from '@wolfie-lists/shared';
 import { query } from '../db';
 import { toUserJSON, USER_COLUMNS, type UserRow } from '../dto/userDTO';
-import { hashPassword } from '../auth/passwords';
+import { hashPassword, passwordMatches } from '../auth/passwords';
 import { COOKIE_OPTIONS, TOKEN_COOKIE, signToken } from '../auth/tokens';
 import { HttpError } from '../middleware/errorHandlers';
 
@@ -36,6 +36,23 @@ export async function register(req: Request, res: Response<UserDTO>) {
         [email, await hashPassword(password)]);
     logIn(res, user.id);
     res.status(201).json(toUserJSON(user));
+}
+
+/** POST /api/auth/login: verifies the credentials and logs the user in */
+export async function login(req: Request, res: Response<UserDTO>) {
+    const { email, password } = readCredentials(req.body);
+
+    const [user] = await query<UserRow & { password_hash: string }>(
+        `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email = $1`,
+        [email]
+    );
+
+    if (!user || !(await passwordMatches(password, user.password_hash))) {
+        throw new HttpError(401, LOGIN_FAILED);
+    }
+
+    logIn(res, user.id);
+    res.status(200).json(toUserJSON(user));
 }
 
 /**

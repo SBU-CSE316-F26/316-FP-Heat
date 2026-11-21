@@ -5,6 +5,9 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
+        "dev:wolfiehood": "vite --mode wolfiehood",
+        "build:wolfiehood": "tsc --noEmit && vite build --mode wolfiehood",
+        "preview:wolfiehood": "vite preview --mode wolfiehood",
         "build": "tsc --noEmit && vite build",
         "preview": "vite preview",
         "typecheck": "tsc --noEmit",

@@ -6,12 +6,15 @@
  * of these routes already knows who is asking.
  */
 import { Router } from 'express';
-import { createList, deleteList, getList } from '../controllers/listController';
+import { createList, deleteList, getList, getAllMetadata, updateList, duplicateList } from '../controllers/listController';
 
 const router = Router();
 
+router.get('/', getAllMetadata);
 router.post('/', createList);
 router.get('/:id', getList);
+router.put('/:id', updateList);
+router.post('/:id/duplicate', duplicateList);
 router.delete('/:id', deleteList);
 
 export default router;

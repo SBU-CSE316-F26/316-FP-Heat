@@ -64,6 +64,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }, []);
 
     async function logout() {
+        try {
+            await api.logout();
+        } catch {
+
+        }
+
+        setUser(null);
+        navigate('/', { replace: true });
     }
 
     return <SessionContext.Provider value={{ user, setUser, logout }}>{children}</SessionContext.Provider>;

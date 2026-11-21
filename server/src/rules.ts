@@ -88,9 +88,16 @@ export function newItemId(): string {
  */
 export function buildUnusedName(takenNames: string[], desiredName: string): string {
     const taken = new Set(takenNames);
-    let name = desiredName;
+    let ending = '';
+    let baseName = desiredName;
+    if (desiredName.endsWith(' (Copy)')) {
+        ending = ' (Copy)';
+        baseName = desiredName.slice(0, -ending.length);
+    }
+    let name = baseName.slice(0, MAX_NAME_LENGTH - ending.length) + ending;
     for (let counter = 2; taken.has(name); counter++) {
-        name = `${desiredName} ${counter}`;
+        const suffix = `${ending} ${counter}`;
+        name = baseName.slice(0, MAX_NAME_LENGTH - suffix.length) + suffix;
     }
     return name;
 }

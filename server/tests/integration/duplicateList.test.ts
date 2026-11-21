@@ -97,7 +97,11 @@ describe('POST /api/lists/:id/duplicate', () => {
         const response = await api.post(`/api/lists/${id}/duplicate`);
 
         expect(response.status).toBe(201);
-        expect(response.body.name).toHaveLength(60);
+        expect(response.body.name).toBe('x'.repeat(53) + ' (Copy)');
+
+        const second = await api.post(`/api/lists/${id}/duplicate`);
+        expect(second.status).toBe(201);
+        expect(second.body.name).toBe('x'.repeat(51) + ' (Copy) 2');
     });
 
     it('answers 404 for an id no list has', async () => {

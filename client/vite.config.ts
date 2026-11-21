@@ -19,7 +19,9 @@ import tailwindcss from '@tailwindcss/vite';
 // the end to end tests run their own server on another port and say so here
 const API_URL = process.env.API_URL ?? 'http://localhost:4000';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+    root: mode === 'wolfiehood' ? fileURLToPath(new URL('./wolfiehood/', import.meta.url)) : undefined,
+    publicDir: fileURLToPath(new URL('./public/', import.meta.url)),
     plugins: [react(), tailwindcss()],
     // @/ means src/, so an import never needs a string of ../../
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
@@ -33,4 +35,4 @@ export default defineConfig({
         strictPort: true,
         proxy: { '/api': API_URL }
     }
-});
+}));

@@ -14,6 +14,7 @@
  *   express.json()   turns a JSON body into req.body, or passes on an error
  *   cookieParser()   turns the Cookie header into req.cookies
  *   /api/auth        register, log in and log out, open to anybody
+ *   authenticate     checks the token on every other /api request
  *   /api/users       the logged in user's own account
  *   /api/lists       the logged in user's own lists
  *   notFound         reached only if nothing above answered
@@ -26,6 +27,7 @@ import listRoutes from './routes/listRoutes';
 import userRoutes from './routes/userRoutes';
 import { requestLogger } from './middleware/requestLogger';
 import { errorHandler, notFound } from './middleware/errorHandlers';
+import { authenticate } from './middleware/authenticate';
 
 export function createApp({ logRequests = true } = {}) {
     const app = express();
@@ -35,6 +37,9 @@ export function createApp({ logRequests = true } = {}) {
     app.use(cookieParser());
 
     app.use('/api/auth', authRoutes);
+
+    // Protect every other /api route.
+    app.use('/api', authenticate);
 
     app.use('/api/users', userRoutes);
     app.use('/api/lists', listRoutes);

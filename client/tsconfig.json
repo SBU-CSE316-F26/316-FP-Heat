@@ -18,5 +18,5 @@
             "@/*": ["./src/*"]
         }
     },
-    "include": ["src", "tests", "vite.config.ts"]
+    "include": ["src", "wolfiehood/src", "tests", "vite.config.ts"]
 }

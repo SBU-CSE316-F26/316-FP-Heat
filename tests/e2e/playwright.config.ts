@@ -25,7 +25,7 @@ import path from 'node:path';
 const CLIENT_PORT = 9100;
 const API_PORT = 4100;   // support/app.ts uses the same port
 /** the throwaway PostgreSQL that globalSetup.ts starts */
-export const DATABASE_PORT = 54100;
+export const DATABASE_PORT = Number(process.env.E2E_DATABASE_PORT ?? 54100);
 
 const HERE = import.meta.dirname;
 const ROOT = path.join(HERE, '..', '..');
@@ -71,7 +71,7 @@ export default defineConfig({
                 E2E_DATABASE_URL: `postgres://postgres:postgres@localhost:${DATABASE_PORT}/postgres`
             },
             url: `http://localhost:${API_PORT}/test/ready`,
-            reuseExistingServer: !process.env.CI,
+            reuseExistingServer: false,
             stdout: 'ignore',
             stderr: 'pipe',
             timeout: 300_000
@@ -81,7 +81,7 @@ export default defineConfig({
             cwd: path.join(ROOT, 'client'),
             env: { API_URL: `http://localhost:${API_PORT}` },
             url: `http://localhost:${CLIENT_PORT}/`,
-            reuseExistingServer: !process.env.CI,
+            reuseExistingServer: false,
             stdout: 'ignore',
             stderr: 'pipe',
             timeout: 60_000
