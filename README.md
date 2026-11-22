@@ -4,9 +4,8 @@ Wolfiehood is a CSE 316 stock research and simulated trading application. It
 uses React and TypeScript on the client, Express on Node.js, and PostgreSQL.
 
 The [Part 1 design](docs/design.pdf) and [OpenAPI contract](docs/openapi.yaml)
-are the feature references. The current app has a welcome page, guest
-navigation, and routes for the screens in the design. Account forms and
-market data will be added in their respective implementation phases.
+are the feature references. The current app supports guest navigation,
+registration, login, logout and account settings.
 
 ## Local development
 
@@ -21,6 +20,7 @@ database. Install Chrome to run the browser tests.
    databases.
 3. Copy `server/.env.example` to `server/.env` if it doesn't exist. Set
    `WOLFIEHOOD_DATABASE_URL` to your new database with the correct credentials.
+   Generate `JWT_SECRET` with `openssl rand -hex 32` and put it in the same file.
 4. Run `npm run dev` and open <http://localhost:9000>. Vite serves the page and
    proxies API calls to Express on port 4000. Open
    <http://localhost:9000/api/health> to check the PostgreSQL connection.

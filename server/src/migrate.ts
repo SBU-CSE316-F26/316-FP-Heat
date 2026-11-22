@@ -10,29 +10,29 @@
  * and the tests' throwaway ones, will run the same way.
  */
 import { readdir, readFile } from 'node:fs/promises';
-import { query, withTransaction } from './db';
+import { withTransaction } from './db';
 
 const MIGRATIONS = new URL('../migrations/', import.meta.url);
 
 /** @returns the names of the files that were run just now */
-export async function runMigrations(): Promise<string[]> {
-    await query(`CREATE TABLE IF NOT EXISTS schema_migrations (
-                     name   text        PRIMARY KEY,
-                     run_at timestamptz NOT NULL DEFAULT now()
-                 )`);
-    const done = new Set((await query<{ name: string }>('SELECT name FROM schema_migrations'))
-        .map((row) => row.name));
-
-    const files = (await readdir(MIGRATIONS)).filter((name) => name.endsWith('.sql')).sort();
-    const ran: string[] = [];
-    for (const name of files.filter((file) => !done.has(file))) {
-        const sql = await readFile(new URL(name, MIGRATIONS), 'utf8');
-        // a migration and the note that it ran succeed or fail together
-        await withTransaction(async (client) => {
+export async function runMigrations(directory = MIGRATIONS): Promise<string[]> {
+    const files = (await readdir(directory)).filter((name) => name.endsWith('.sql')).sort();
+    return withTransaction(async (client) => {
+        await client.query('SELECT pg_advisory_xact_lock($1)', [7316001]);
+        await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
+                              name text PRIMARY KEY,
+                              run_at timestamptz NOT NULL DEFAULT now()
+                           )`);
+        const { rows } = await client.query<{ name: string }>('SELECT name FROM schema_migrations');
+        const done = new Set(rows.map((row) => row.name));
+        const ran: string[] = [];
+        for (const name of files) {
+            if (done.has(name)) continue;
+            const sql = await readFile(new URL(name, directory), 'utf8');
             await client.query(sql);
             await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [name]);
-        });
-        ran.push(name);
-    }
-    return ran;
+            ran.push(name);
+        }
+        return ran;
+    });
 }

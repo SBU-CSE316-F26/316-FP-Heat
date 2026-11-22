@@ -242,3 +242,81 @@ a {
         padding-inline: clamp(0.45rem, 2.4vw, 0.75rem);
     }
 }
+
+.account-card {
+    width: min(100%, 35rem);
+    margin-inline: auto;
+    padding: clamp(1rem, 4vw, 2rem);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: white;
+}
+
+.account-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.account-form label {
+    display: grid;
+    gap: 0.25rem;
+    font-weight: 650;
+}
+
+.account-form input:not([type=checkbox]),
+.password-field button {
+    min-width: 0;
+    padding: 0.5rem;
+    border: 1px solid #a79f9c;
+    border-radius: 0.3rem;
+    font: inherit;
+    font-weight: 400;
+}
+
+.account-form .check-field,
+.form-actions {
+    display: flex;
+    gap: 0.65rem;
+    align-items: center;
+}
+
+.password-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4rem;
+    align-items: end;
+    gap: 0.5rem;
+}
+
+.password-field button,
+.account-links button {
+    cursor: pointer;
+    background: white;
+}
+
+.account-links button {
+    width: 100%;
+    padding: 0.5rem 0.65rem;
+    border: 0;
+    text-align: left;
+    color: var(--wolfie-red);
+    font: inherit;
+}
+
+.account-links button:hover {
+    background: #f3f0ef;
+}
+
+.account-menu summary img,
+.account-avatar {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+    vertical-align: middle;
+    margin-right: 0.35rem;
+}
+
+.account-form [role=alert],
+.account-links [role=alert] {
+    color: var(--wolfie-dark-red);
+}

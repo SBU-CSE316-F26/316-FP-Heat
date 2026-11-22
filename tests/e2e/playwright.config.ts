@@ -25,6 +25,7 @@ import path from 'node:path';
 const CLIENT_PORT = 9100;
 const API_PORT = 4100;   // support/app.ts uses the same port
 const WOLFIEHOOD_PORT = 9200;
+const WOLFIEHOOD_API_PORT = 4200;
 /** the throwaway PostgreSQL that globalSetup.ts starts */
 export const DATABASE_PORT = Number(process.env.E2E_DATABASE_PORT ?? 54100);
 
@@ -98,8 +99,25 @@ export default defineConfig({
             timeout: 60_000
         },
         {
+            command: 'npx --no-install tsx scripts/wolfiehood-e2e.ts',
+            cwd: path.join(ROOT, 'server'),
+            env: {
+                NODE_ENV: 'test',
+                BCRYPT_ROUNDS: '4',
+                JWT_SECRET: 'wolfiehood-local-playwright-secret-used-only-by-tests',
+                WOLFIEHOOD_E2E_PORT: String(WOLFIEHOOD_API_PORT),
+                WOLFIEHOOD_E2E_DATABASE_PORT: String(DATABASE_PORT)
+            },
+            url: `http://localhost:${WOLFIEHOOD_API_PORT}/test/ready`,
+            reuseExistingServer: false,
+            stdout: 'ignore',
+            stderr: 'pipe',
+            timeout: 60_000
+        },
+        {
             command: `npm run dev:wolfiehood -- --port ${WOLFIEHOOD_PORT}`,
             cwd: path.join(ROOT, 'client'),
+            env: { API_URL: `http://localhost:${WOLFIEHOOD_API_PORT}` },
             url: `http://localhost:${WOLFIEHOOD_PORT}/`,
             reuseExistingServer: false,
             stdout: 'ignore',

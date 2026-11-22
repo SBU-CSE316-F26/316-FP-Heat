@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
-import { Link, Outlet, matchPath, useLocation } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Outlet, matchPath, useLocation, useNavigate } from 'react-router';
+import { useAuth } from './Auth';
 
 const publicLinks = [
     { to: '/markets', label: 'Markets' },
@@ -12,6 +13,10 @@ function AccountMenu() {
     const menu = useRef<HTMLDetailsElement>(null);
     const trigger = useRef<HTMLElement>(null);
     const location = useLocation();
+    const navigate = useNavigate();
+    const { user, logout } = useAuth();
+    const [error, setError] = useState('');
+    const [pending, setPending] = useState(false);
 
     useEffect(() => {
         if (menu.current) menu.current.open = false;
@@ -29,6 +34,19 @@ function AccountMenu() {
         return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
     }, []);
 
+    async function signOut() {
+        setPending(true);
+        setError('');
+        try {
+            await logout();
+            navigate('/', { replace: true });
+        } catch {
+            setError('Could not log out. Try again.');
+        } finally {
+            setPending(false);
+        }
+    }
+
     return (
         <details className="account-menu" ref={menu} onKeyDown={(event) => {
             if (event.key === 'Escape' && menu.current?.open) {
@@ -36,10 +54,19 @@ function AccountMenu() {
                 trigger.current?.focus();
             }
         }}>
-            <summary ref={trigger}>Account</summary>
+            <summary ref={trigger}>
+                {user?.avatarUrl && <img src={user.avatarUrl} alt="" />}
+                {user ? user.username : 'Account'}
+            </summary>
             <div className="account-links">
-                <Link to="/login">Log In</Link>
-                <Link to="/register">Create Account</Link>
+                {user ? <>
+                    <Link to="/account/edit" state={{ returnTo: location.pathname + location.search }}>Edit Account</Link>
+                    <button type="button" onClick={signOut} disabled={pending}>Log Out</button>
+                    {error && <p role="alert">{error}</p>}
+                </> : <>
+                    <Link to="/login">Log In</Link>
+                    <Link to="/register">Create Account</Link>
+                </>}
             </div>
         </details>
     );
@@ -47,6 +74,8 @@ function AccountMenu() {
 
 function NavigationBar() {
     const { pathname } = useLocation();
+    const { user } = useAuth();
+    const links = user ? [...publicLinks, { to: '/portfolio', label: 'Portfolio' }] : publicLinks;
 
     return (
         <header className="site-header">
@@ -56,7 +85,7 @@ function NavigationBar() {
                     <span>Wolfiehood</span>
                 </Link>
                 <nav aria-label="Main navigation">
-                    {publicLinks.map(({ to, label }) => {
+                    {links.map(({ to, label }) => {
                         const exact = matchPath(to, pathname);
                         const nested = matchPath({ path: to, end: false }, pathname)
                             || (to === '/markets' && matchPath('/stocks/:symbol', pathname));

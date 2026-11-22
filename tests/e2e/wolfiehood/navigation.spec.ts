@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('enters Markets as a guest and keeps navigation in step with browser history', async ({ page }) => {
     await page.goto('/');
