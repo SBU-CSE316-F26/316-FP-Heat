@@ -42,3 +42,17 @@ test('registers without a session, logs in, persists account changes and logs ou
     await expect(page.getByRole('heading', { name: 'Wolfiehood' })).toBeVisible();
     expect((await page.request.get('/api/auth/me')).status()).toBe(401);
 });
+
+test('reports a failed session check and retries without redirecting to login', async ({ page }) => {
+    let fail = true;
+    await page.route('**/api/auth/me', route => {
+        if (fail) return route.fulfill({ status: 503, json: { error: 'Temporarily unavailable.' } });
+        return route.continue();
+    });
+    await page.goto('/portfolio');
+    await expect(page.getByRole('alert')).toContainText('Could not check your session');
+    await expect(page).toHaveURL(/\/portfolio$/);
+    fail = false;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+});
