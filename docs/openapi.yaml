@@ -157,6 +157,21 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Error"
+  "/markets/sectors":
+    get:
+      tags:
+      - Markets
+      summary: List the sector choices present in the imported universe
+      security: []
+      responses:
+        '200':
+          description: Sector names in alphabetical order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
   "/stocks":
     get:
       tags:
@@ -1334,6 +1349,10 @@ components:
             properties:
               sector:
                 type: string
+              stockCount:
+                type: integer
+                minimum: 1
+                description: Securities with prices used to calculate the sector's day change.
               dayChangePercent:
                 type: number
         topGainers:
@@ -1370,6 +1389,10 @@ components:
               type: string
           statistics:
             type: object
+            required:
+            - sector
+            - stockCount
+            - dayChangePercent
             properties:
               open:
                 type: number

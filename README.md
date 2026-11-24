@@ -40,3 +40,20 @@ If its PostgreSQL port 54100 is in use, run
 
 The [HW4 starter guide](docs/hw4-starter.md) records the inherited code and
 tests. Its `seed` and `migrate` commands target the HW4 database.
+
+## Market data
+
+1. Run `npm run data:universe -- /path/to/constituents.json`. Use current
+   S&P 500 and Dow 30 constituent snapshots with arrays named `sp500`
+   and `dow30`. Each entry has `symbol` and `name`, with optional
+   `exchange`, `sector` and `type` (`STOCK` or `ETF`). An optional
+   `metadata` array can supply sectors for other Nasdaq symbols. The script
+   merges these snapshots with the [Nasdaq Trader symbol directory](https://nasdaqtrader.com/Trader.aspx?id=SymbolDirDefs).
+   Pass a second path to use a saved Nasdaq file. Expect under a minute.
+2. Get a Massive API key with access to U.S. equities grouped daily bars
+   and set `MASSIVE_API_KEY` in `server/.env`. Run `npm run data:prices`
+   to import a year of completed daily closes, or pass inclusive dates
+   such as `npm run data:prices -- 2026-11-25 2026-11-27`.
+   Allow about 80 minutes for a full year at 12.5 seconds per request,
+   plus API response times and any retries. Re-running resumes from
+   committed dates. [Massive Daily Market Summary](https://massive.com/docs/rest/stocks/aggregates/daily-market-summary)

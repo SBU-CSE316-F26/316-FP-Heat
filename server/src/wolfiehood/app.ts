@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { query } from '../db';
 import accounts from './accounts';
+import market from './market';
 import { sendError } from './errors';
 
 export function createWolfiehoodApp() {
@@ -18,7 +19,7 @@ export function createWolfiehoodApp() {
         }
     });
 
-    app.use('/api', accounts);
+    app.use('/api', accounts, market);
     app.use('/api', (_req, res) => res.status(404).json({ error: 'Route not found.' }));
     app.use(sendError);
     return app;

@@ -28,7 +28,22 @@ const server = express();
 server.post('/test/reset', async (_req, res) => {
     initialized ??= initialize();
     await initialized;
-    await query('TRUNCATE users RESTART IDENTITY CASCADE');
+    await query('TRUNCATE users, stocks, price_import_days RESTART IDENTITY CASCADE');
+    // These invented candles are installed only in the isolated test database.
+    await query(`INSERT INTO stocks (symbol,name,exchange,sector,type,is_sp500,is_dow30,is_nasdaq) VALUES
+        ('AAPL','Apple','NASDAQ','Technology','STOCK',true,true,true),
+        ('MSFT','Microsoft','NASDAQ','Technology','STOCK',true,true,true),
+        ('QQQ','Nasdaq ETF','NASDAQ','Funds','ETF',false,false,true),
+        ('NOP','No Price','NASDAQ','Technology','STOCK',false,false,true)`);
+    await query(`INSERT INTO stocks (symbol,name,exchange,sector,type,is_nasdaq)
+        SELECT 'T' || to_char(i, 'FM00'), 'Test Security ' || i, 'NASDAQ', 'Technology', 'STOCK', true
+        FROM generate_series(1,26) i ORDER BY i`);
+    await query(`INSERT INTO stock_prices (stock_id,trading_date,open,high,low,close,volume)
+        SELECT id, d::date, px, px + 1, px - 1, px, id * 1000
+        FROM stocks CROSS JOIN (VALUES ('2026-11-25'),('2026-11-27')) AS dates(d)
+        CROSS JOIN LATERAL (SELECT CASE symbol WHEN 'AAPL' THEN 100 + (d = '2026-11-27')::int * 10
+          WHEN 'MSFT' THEN 200 - (d = '2026-11-27')::int * 10 ELSE id * 10 END AS px) v
+        WHERE symbol <> 'NOP'`);
     res.sendStatus(204);
 });
 server.get('/test/ready', (_req, res) => res.sendStatus(204));

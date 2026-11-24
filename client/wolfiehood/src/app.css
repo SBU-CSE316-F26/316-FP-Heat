@@ -320,3 +320,99 @@ a {
 .account-links [role=alert] {
     color: var(--wolfie-dark-red);
 }
+
+.panel {
+    min-width: 0;
+    margin-bottom: 1rem;
+    padding: clamp(0.9rem, 3vw, 1.4rem);
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    background: white;
+}
+
+.panel h2,
+.panel h3 {
+    margin-top: 0;
+}
+
+.market-tabs,
+.pagination {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-block: 0.9rem;
+}
+
+.market-tabs [aria-pressed=true] {
+    color: white;
+    background: var(--wolfie-red);
+}
+
+.market-grid,
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 0.75rem;
+}
+
+.market-grid article {
+    padding: 0.8rem;
+    background: #f7f4f2;
+    border-radius: 0.45rem;
+}
+
+.movers {
+    list-style: none;
+    padding: 0;
+}
+
+.movers li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block: 0.4rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.filter-grid label {
+    display: grid;
+    font-weight: 650;
+}
+
+.filter-grid input,
+.filter-grid select,
+.sort-control select,
+.pagination button {
+    min-width: 0;
+    padding: 0.45rem;
+    font: inherit;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+}
+
+.sort-control {
+    display: block;
+    margin-block: 1rem;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.table-scroll table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.table-scroll th,
+.table-scroll td {
+    padding: 0.5rem 0.65rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.table-scroll thead {
+    background: #f7f4f2;
+}

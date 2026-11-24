@@ -62,7 +62,7 @@ export interface MarketOverview {
         advancers: number;
         decliners: number;
     }[];
-    sectors: { sector: string; dayChangePercent: number }[];
+    sectors: { sector: string; stockCount: number; dayChangePercent: number }[];
     topGainers: StockSummary[];
     topLosers: StockSummary[];
     mostActive: StockSummary[];

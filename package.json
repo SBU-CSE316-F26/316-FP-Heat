@@ -27,7 +27,9 @@
         "test:e2e:headed": "playwright test --headed --config tests/e2e/playwright.config.ts",
         "test:e2e:report": "playwright show-report tests/e2e/output/playwright-report",
         "test:all": "npm run typecheck && npm test && npm run test:e2e",
-        "migrate": "npm run migrate -w server"
+        "migrate": "npm run migrate -w server",
+        "data:universe": "npm run data:universe -w server --",
+        "data:prices": "npm run data:prices -w server --"
     },
     "devDependencies": {
         "@playwright/test": "^1.63.0",

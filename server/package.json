@@ -13,7 +13,9 @@
         "typecheck": "tsc --noEmit",
         "test": "vitest run --config tests/vitest.config.ts",
         "test:watch": "vitest --config tests/vitest.config.ts",
-        "migrate": "tsx scripts/migrate.ts"
+        "migrate": "tsx scripts/migrate.ts",
+        "data:universe": "tsx scripts/wolfiehood-data.ts universe",
+        "data:prices": "tsx scripts/wolfiehood-data.ts prices"
     },
     "dependencies": {
         "@wolfie-lists/shared": "*",

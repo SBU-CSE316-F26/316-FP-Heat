@@ -1,0 +1,14 @@
+const moneyFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const numberFormatter = new Intl.NumberFormat('en-US');
+
+export function money(value: number | null | undefined) {
+    return value == null ? '—' : moneyFormatter.format(value);
+}
+
+export function number(value: number | null | undefined) {
+    return value == null ? '—' : numberFormatter.format(value);
+}
+
+export function percent(value: number | null | undefined) {
+    return value == null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
+}

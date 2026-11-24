@@ -16,6 +16,10 @@ import { runMigrations } from '../../src/migrate';
 import type { Fixture } from './fixtures';
 
 export async function startDatabase() {
+    await startDatabaseWithMigrations(runMigrations);
+}
+
+export async function startDatabaseWithMigrations(migrate: () => Promise<string[]>) {
     const name = `test_${randomUUID().replaceAll('-', '')}`;
 
     // CREATE DATABASE has to be run from a connection to some other database
@@ -25,7 +29,7 @@ export async function startDatabase() {
     await admin.end();
 
     connectDatabase(inject('databaseUrl').replace(/\/[^/]*$/, `/${name}`));
-    await runMigrations();
+    await migrate();
 }
 
 export async function stopDatabase() {
