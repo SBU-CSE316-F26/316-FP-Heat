@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { CookieOptions, Request } from 'express';
 import { Router } from 'express';
 import { AVATAR_TYPES, MAX_AVATAR_BYTES, MIN_PASSWORD_LENGTH } from '@wolfie-lists/shared';
+import type { Account } from '@wolfie-lists/shared/wolfiehood';
 import { hashPassword, passwordMatches } from '../auth/passwords';
 import { signToken, verifyToken, COOKIE_OPTIONS } from '../auth/tokens';
 import { query, withTransaction } from '../db';
@@ -23,7 +24,7 @@ export interface AccountRow {
     cash: string;
 }
 
-function privateAccount(row: AccountRow) {
+function privateAccount(row: AccountRow): Account {
     return {
         id: row.id, email: row.email, username: row.username, avatarUrl: row.avatar_url,
         sharePortfolio: row.share_portfolio, cash: Number(row.cash)

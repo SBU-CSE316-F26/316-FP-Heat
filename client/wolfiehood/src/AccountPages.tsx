@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { AVATAR_TYPES, MAX_AVATAR_BYTES } from '@wolfie-lists/shared';
+import type { RegisterRequest, UpdateAccountRequest } from '@wolfie-lists/shared/wolfiehood';
 import { api, ApiError, json, type Account } from './api';
 import { useAuth } from './Auth';
 import PageHeading from './PageHeading';
@@ -94,11 +95,12 @@ export function LoginPage() {
 export function RegisterPage() {
     const navigate = useNavigate();
     return <AccountForm title="Create Account" action="Create Account" cancel="/" submit={async (data) => {
-        await api('/auth/register', json('POST', {
+        const registration: RegisterRequest = {
             email: field(data, 'email'), username: field(data, 'username'),
             password: field(data, 'password'), passwordConfirmation: field(data, 'passwordConfirmation'),
-            avatarDataUrl: await readAvatar(data)
-        }));
+            avatarDataUrl: (await readAvatar(data)) ?? undefined
+        };
+        await api('/auth/register', json('POST', registration));
         navigate('/login', { replace: true });
     }}>
         <label>Email<input type="email" name="email" maxLength={254} autoComplete="email" required /></label>
@@ -120,7 +122,7 @@ export function EditAccountPage() {
     if (!user) return null;
 
     return <AccountForm title="Edit Account" action="Complete" cancel={returnTo} submit={async (data) => {
-        const update = {
+        const update: UpdateAccountRequest = {
             username: field(data, 'username'), sharePortfolio: data.get('sharePortfolio') === 'on',
             avatarDataUrl: await readAvatar(data),
             currentPassword: field(data, 'currentPassword') || undefined,
