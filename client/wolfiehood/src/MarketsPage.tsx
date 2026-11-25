@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import type { FormEvent } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import type { MarketOverview, Page, StockSummary } from '@wolfie-lists/shared/wolfiehood';
 import { apiPath } from './api';
 import { money, number, percent } from './format';
@@ -42,6 +42,7 @@ const sortOptions = [
 
 function SearchStocks() {
     const [location, setLocation] = useSearchParams();
+    const { key } = useLocation();
     const names = ['q', 'index', 'sector', 'type', 'minPrice', 'maxPrice'] as const;
     const active = Object.fromEntries(names.map(name => [name, location.get(name) ?? '']));
     const sort = location.get('sort') ?? 'symbol';
@@ -53,7 +54,7 @@ function SearchStocks() {
     function search(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const next = new URLSearchParams({ sort, order });
+        const next = new URLSearchParams({ view: 'search', sort, order });
         for (const name of names) {
             const value = String(data.get(name) ?? '').trim();
             if (value) next.set(name, value);
@@ -72,7 +73,7 @@ function SearchStocks() {
 
     return <section className="panel">
         <h2>Find Stocks</h2>
-        <form className="filter-grid" onSubmit={search} key={JSON.stringify(active)}>
+        <form className="filter-grid" onSubmit={search} key={key}>
             <label>Symbol or company<input name="q" defaultValue={active.q} /></label>
             <label>Index<select name="index" defaultValue={active.index}>
                 <option value="">All indexes</option><option value="SP500">S&amp;P 500</option>
@@ -87,7 +88,7 @@ function SearchStocks() {
             <label>Minimum price<input type="number" min="0" step="any" name="minPrice" defaultValue={active.minPrice} /></label>
             <label>Maximum price<input type="number" min="0" step="any" name="maxPrice" defaultValue={active.maxPrice} /></label>
             <div className="form-actions"><button type="submit" className="button primary">Search</button>
-                <button type="button" className="button" onClick={() => setLocation({})}>Clear</button></div>
+                <button type="button" className="button" onClick={() => setLocation({ view: 'search' })}>Clear</button></div>
         </form>
         <label className="sort-control">Sort by <select value={`${sort}:${order}`} onChange={event => sortBy(event.target.value)}>
             {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -153,13 +154,22 @@ function Overview() {
 }
 
 export default function MarketsPage() {
-    const [searchFirst, setSearchFirst] = useState(false);
+    const [params, setParams] = useSearchParams();
+    const view = params.get('view');
+    const searching = view === 'search' || (view === null && params.size > 0);
+
+    function setView(value: 'overview' | 'search') {
+        const next = new URLSearchParams(params);
+        next.set('view', value);
+        setParams(next);
+    }
+
     return <>
         <PageHeading title="Markets" />
         <div className="market-tabs">
-            <button className="button" type="button" aria-pressed={!searchFirst} onClick={() => setSearchFirst(false)}>Overview</button>
-            <button className="button" type="button" aria-pressed={searchFirst} onClick={() => setSearchFirst(true)}>Stock Search</button>
+            <button className="button" type="button" aria-pressed={!searching} onClick={() => setView('overview')}>Overview</button>
+            <button className="button" type="button" aria-pressed={searching} onClick={() => setView('search')}>Stock Search</button>
         </div>
-        {searchFirst ? <SearchStocks /> : <Overview />}
+        {searching ? <SearchStocks /> : <Overview />}
     </>;
 }

@@ -34,3 +34,22 @@ test('shows the market close, index performance, movers and stock search', async
     await expect(page.getByText('Page 1 of 2 · 30 results')).toBeVisible();
     await expect(page.getByRole('row').nth(1)).toContainText('T26');
 });
+
+test('restores filtered pagination from the URL and clears unsubmitted input', async ({ page }) => {
+    await page.goto('/markets');
+    await page.getByRole('button', { name: 'Stock Search' }).click();
+    const search = page.getByLabel('Symbol or company');
+    await search.fill('unsubmitted');
+    await page.getByRole('button', { name: 'Clear' }).click();
+    await expect.soft(search).toHaveValue('');
+    await search.fill('Test Security');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByText('Page 1 of 2 · 26 results')).toBeVisible();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByText('Page 2 of 2 · 26 results')).toBeVisible();
+    await page.reload();
+    await expect(search).toHaveValue('Test Security');
+    await expect(page.getByText('Page 2 of 2 · 26 results')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByText('Page 1 of 2 · 26 results')).toBeVisible();
+});
