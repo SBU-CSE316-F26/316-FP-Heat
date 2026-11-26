@@ -416,3 +416,27 @@ a {
 .table-scroll thead {
     background: #f7f4f2;
 }
+
+.figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 0.8rem;
+}
+
+.figures dd {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.figures-wide {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+}
+
+.figures-wide dd {
+    overflow-wrap: anywhere;
+}
+
+.figures dt {
+    color: #565050;
+}

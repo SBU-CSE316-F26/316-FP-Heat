@@ -15,7 +15,8 @@
         "test:watch": "vitest --config tests/vitest.config.ts",
         "migrate": "tsx scripts/migrate.ts",
         "data:universe": "tsx scripts/wolfiehood-data.ts universe",
-        "data:prices": "tsx scripts/wolfiehood-data.ts prices"
+        "data:prices": "tsx scripts/wolfiehood-data.ts prices",
+        "data:fundamentals": "tsx scripts/wolfiehood-data.ts fundamentals"
     },
     "dependencies": {
         "@wolfie-lists/shared": "*",

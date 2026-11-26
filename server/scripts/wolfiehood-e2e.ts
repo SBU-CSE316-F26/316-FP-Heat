@@ -44,6 +44,8 @@ server.post('/test/reset', async (_req, res) => {
         CROSS JOIN LATERAL (SELECT CASE symbol WHEN 'AAPL' THEN 100 + (d = '2026-11-27')::int * 10
           WHEN 'MSFT' THEN 200 - (d = '2026-11-27')::int * 10 ELSE id * 10 END AS px) v
         WHERE symbol <> 'NOP'`);
+    await query(`INSERT INTO stock_fundamentals (stock_id, fiscal_end, revenue, net_income, eps, assets, liabilities, equity, shares_outstanding)
+        SELECT id, '2025-12-31', 10000, 1000, 5, 20000, 7000, 13000, 1000 FROM stocks WHERE symbol='AAPL'`);
     res.sendStatus(204);
 });
 server.get('/test/ready', (_req, res) => res.sendStatus(204));

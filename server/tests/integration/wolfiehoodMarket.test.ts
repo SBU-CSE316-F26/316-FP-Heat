@@ -42,3 +42,22 @@ it('merges universe members and resumes grouped prices using committed dates onl
     expect(result.body.items).toMatchObject([{ symbol: 'ABC', latestPrice: 11 }, { symbol: 'DOW', latestPrice: null }]);
     expect((await api.get('/api/stocks?sort=bogus')).status).toBe(400);
 });
+
+it('imports only annual SEC values for the selected equity, using an identifying header', async () => {
+    const { importFundamentals } = await import('../../src/wolfiehood/data/importFundamentals');
+    const annual = { form: '10-K', start: '2025-01-01', end: '2025-12-31', val: 1000, filed: '2026-02-01' };
+    const quarter = { form: '10-Q', start: '2026-01-01', end: '2026-03-31', val: 500 };
+    const transport = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json({ one: { ticker: 'ABC', cik_str: 42 } }))
+        .mockResolvedValueOnce(Response.json({ facts: { 'us-gaap': {
+            Revenues: { units: { USD: [annual, quarter] } },
+            Assets: { units: { USD: [{ form: '10-K', end: '2025-12-31', val: 2000 }] } }
+        } } }));
+    const agent = 'School project operator@example.test';
+    expect(await importFundamentals(agent, 'ABC', transport, async () => {})).toEqual({ updated: 1, skipped: 0 });
+    expect(transport.mock.calls[1][0]).toContain('CIK0000000042');
+    expect(transport.mock.calls[1][1]?.headers).toMatchObject({ 'User-Agent': agent });
+    const details = await request(createWolfiehoodApp()).get('/api/stocks/by-symbol/abc');
+    expect(details.status).toBe(200);
+    expect(details.body.fundamentals).toMatchObject({ fiscalYear: 2025, revenue: 1000, assets: 2000, eps: null });
+});

@@ -29,7 +29,8 @@
         "test:all": "npm run typecheck && npm test && npm run test:e2e",
         "migrate": "npm run migrate -w server",
         "data:universe": "npm run data:universe -w server --",
-        "data:prices": "npm run data:prices -w server --"
+        "data:prices": "npm run data:prices -w server --",
+        "data:fundamentals": "npm run data:fundamentals -w server --"
     },
     "devDependencies": {
         "@playwright/test": "^1.63.0",

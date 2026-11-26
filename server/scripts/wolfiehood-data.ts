@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { resolve } from 'node:path';
 import { closeDatabase, connectDatabase } from '../src/db';
 import { migrateWolfiehood } from '../src/wolfiehood/migrate';
+import { importFundamentals } from '../src/wolfiehood/data/importFundamentals';
 import { importPrices, importUniverse } from '../src/wolfiehood/data/importMarket';
 
 const [command, first, second] = process.argv.slice(2);
@@ -27,6 +28,8 @@ try {
             from: first ?? start.toISOString().slice(0, 10),
             through: second ?? end.toISOString().slice(0, 10), key
         }));
+    } else if (command === 'fundamentals') {
+        console.log(await importFundamentals(process.env.SEC_USER_AGENT ?? '', first));
     } else {
         throw new Error('Unknown market data command.');
     }

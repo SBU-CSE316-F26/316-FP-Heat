@@ -1,6 +1,7 @@
-import { Link, Route, Routes, useParams } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
 import AppShell from './AppShell';
 import { AuthProvider, RequireAuth, useAuth } from './Auth';
+import StockPage from './StockPage';
 import MarketsPage from './MarketsPage';
 import PageHeading from './PageHeading';
 import { EditAccountPage, LoginPage, RegisterPage } from './AccountPages';
@@ -21,11 +22,6 @@ function WelcomePage() {
             </div>
         </section>
     );
-}
-
-function StockPage() {
-    const { symbol } = useParams();
-    return <PageHeading title={symbol?.toUpperCase() ?? 'Stock'} />;
 }
 
 function NotFoundPage() {

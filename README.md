@@ -57,3 +57,9 @@ tests. Its `seed` and `migrate` commands target the HW4 database.
    Allow about 80 minutes for a full year at 12.5 seconds per request,
    plus API response times and any retries. Re-running resumes from
    committed dates. [Massive Daily Market Summary](https://massive.com/docs/rest/stocks/aggregates/daily-market-summary)
+3. Set `SEC_USER_AGENT` to a descriptive name and email address (for example,
+   `Wolfiehood Markets analyst@example.com`) in `server/.env`, then run
+   `npm run data:fundamentals`. A single-symbol refresh takes seconds
+   (`npm run data:fundamentals -- AAPL`). A full run typically takes 15–45
+   minutes depending on the number of issuers and SEC response times.
+   No SEC API key is required. [SEC EDGAR data APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)

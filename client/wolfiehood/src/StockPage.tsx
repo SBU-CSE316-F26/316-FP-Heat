@@ -1,0 +1,68 @@
+import type { StockDetail } from '@wolfie-lists/shared/wolfiehood';
+import { Link, useParams } from 'react-router';
+import { apiPath } from './api';
+import { money, number, percent } from './format';
+import PageHeading from './PageHeading';
+import { useLoad } from './useLoad';
+
+function Figures({ values, wide = false }: { values: [string, string][]; wide?: boolean }) {
+    return <dl className={wide ? 'figures figures-wide' : 'figures'}>{values.map(([label, value]) => <div key={label}>
+        <dt>{label}</dt><dd>{value}</dd>
+    </div>)}</dl>;
+}
+
+export default function StockPage() {
+    const { symbol = '' } = useParams();
+    const stock = useLoad<StockDetail>('/stocks/by-symbol/' + encodeURIComponent(symbol));
+    const data = stock.data;
+
+    return <>
+        <Link to="/markets">Back to Markets</Link>
+        <PageHeading title={data?.symbol ?? symbol.toUpperCase()} />
+        {stock.pending && <p role="status">Loading stock…</p>}
+        {stock.error && <p role="alert">{stock.error}</p>}
+        {data && <>
+            <section className="panel">
+                <h2>{data.name}</h2>
+                <p>{[data.exchange, data.sector, data.type, ...data.indexes].filter(Boolean).join(' · ')}</p>
+                <Figures values={[
+                    ['Latest close', money(data.latestPrice)], ['Day change', percent(data.dayChangePercent)],
+                    ['Volume', number(data.volume)]
+                ]} />
+                {data.latestPrice === null && <p>No imported closing price.</p>}
+            </section>
+            <section className="panel">
+                <h2>Statistics</h2>
+                <Figures wide values={[
+                    ['Open', money(data.statistics.open)], ['Day high', money(data.statistics.dayHigh)],
+                    ['Day low', money(data.statistics.dayLow)], ['52-week high', money(data.statistics.week52High)],
+                    ['52-week low', money(data.statistics.week52Low)], ['Average volume', number(data.statistics.averageVolume)],
+                    ['Market cap', money(data.statistics.marketCap)], ['P/E ratio', number(data.statistics.peRatio)]
+                ]} />
+            </section>
+            <section className="panel">
+                <h2>Price Returns</h2>
+                <Figures values={Object.entries(data.returns).map(([period, change]) => [period, percent(change)])} />
+                {Object.values(data.returns).some(value => value === null) && <p>Some periods have insufficient price history.</p>}
+            </section>
+            <section className="panel">
+                <h2>Annual Fundamentals</h2>
+                {data.fundamentals ? <Figures wide values={[
+                    ['Fiscal year', String(data.fundamentals.fiscalYear)], ['Revenue', money(data.fundamentals.revenue)],
+                    ['Net income', money(data.fundamentals.netIncome)], ['EPS', money(data.fundamentals.eps)],
+                    ['Assets', money(data.fundamentals.assets)], ['Liabilities', money(data.fundamentals.liabilities)],
+                    ['Equity', money(data.fundamentals.equity)]
+                ]} /> : <p>No annual fundamentals available.</p>}
+            </section>
+            <section className="panel">
+                <h2>Investor Ratings</h2>
+                <Figures values={[
+                    ['Strong Buy', number(data.ratingSummary.strongBuy)], ['Buy', number(data.ratingSummary.buy)],
+                    ['Hold', number(data.ratingSummary.hold)], ['Sell', number(data.ratingSummary.sell)],
+                    ['Strong Sell', number(data.ratingSummary.strongSell)], ['Average target', money(data.ratingSummary.averageTargetPrice)]
+                ]} />
+                <Link to={apiPath('/lists', { symbol: data.symbol })}>View published lists for {data.symbol}</Link>
+            </section>
+        </>}
+    </>;
+}

@@ -95,7 +95,7 @@ export async function syncUniverse(directory: string, constituents: unknown) {
     return build.size;
 }
 
-async function fetchWithRetry(url: string, headers: Record<string, string>, transport = fetch, delay: (ms: number) => Promise<void> = sleep) {
+export async function fetchWithRetry(url: string, headers: Record<string, string>, transport = fetch, delay: (ms: number) => Promise<void> = sleep) {
     for (let attempt = 0; attempt < 4; attempt++) {
         let response: Response;
         try {
