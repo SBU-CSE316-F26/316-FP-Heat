@@ -1,5 +1,8 @@
-import type { StockDetail } from '@wolfie-lists/shared/wolfiehood';
+import { useState } from 'react';
+import type { Portfolio, StockDetail } from '@wolfie-lists/shared/wolfiehood';
 import { Link, useParams } from 'react-router';
+import { useAuth } from './Auth';
+import TradeDialog from './TradeDialog';
 import { apiPath } from './api';
 import { money, number, percent } from './format';
 import PageHeading from './PageHeading';
@@ -15,10 +18,15 @@ export default function StockPage() {
     const { symbol = '' } = useParams();
     const stock = useLoad<StockDetail>('/stocks/by-symbol/' + encodeURIComponent(symbol));
     const data = stock.data;
+    const { user } = useAuth();
+    const [trading, setTrading] = useState(false);
+    const [notice, setNotice] = useState('');
+    const portfolio = useLoad<Portfolio>(user && trading ? '/portfolio' : null);
 
     return <>
         <Link to="/markets">Back to Markets</Link>
         <PageHeading title={data?.symbol ?? symbol.toUpperCase()} />
+        {notice && <p role="status">{notice}</p>}
         {stock.pending && <p role="status">Loading stock…</p>}
         {stock.error && <p role="alert">{stock.error}</p>}
         {data && <>
@@ -30,6 +38,8 @@ export default function StockPage() {
                     ['Volume', number(data.volume)]
                 ]} />
                 {data.latestPrice === null && <p>No imported closing price.</p>}
+                {user && <button type="button" className="button primary" disabled={data.latestPrice === null}
+                    onClick={() => setTrading(true)}>Trade</button>}
             </section>
             <section className="panel">
                 <h2>Statistics</h2>
@@ -64,5 +74,12 @@ export default function StockPage() {
                 <Link to={apiPath('/lists', { symbol: data.symbol })}>View published lists for {data.symbol}</Link>
             </section>
         </>}
+        {user && data && trading && <TradeDialog stock={data} cash={portfolio.data?.cash}
+            owned={portfolio.data?.positions.find(item => item.stock.id === data.id)?.shares}
+            close={() => setTrading(false)} filled={result => {
+                setTrading(false);
+                setNotice(`Order filled at ${money(result.trade.fillPrice)}.`);
+                stock.refresh();
+            }} />}
     </>;
 }

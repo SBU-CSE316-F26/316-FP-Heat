@@ -16,3 +16,15 @@ export const test = base.extend<{ resetWolfiehood: void }>({
 });
 
 export { expect } from '@playwright/test';
+
+export async function signIn(request: import('@playwright/test').APIRequestContext, username = 'Test Investor') {
+    const email = username.toLowerCase().replace(/\W+/g, '.') + '@example.test';
+    const password = 'wolfie-test-123';
+    const registration = await request.post('/api/auth/register', { data: {
+        email, username, password, passwordConfirmation: password
+    } });
+    expect(registration.status()).toBe(201);
+    const login = await request.post('/api/auth/login', { data: { email, password } });
+    expect(login.status()).toBe(200);
+    return (await login.json()).user as { id: number; username: string };
+}

@@ -417,6 +417,14 @@ a {
     background: #f7f4f2;
 }
 
+.change-positive {
+    color: #176b43;
+}
+
+.change-negative {
+    color: var(--wolfie-red);
+}
+
 .figures {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
@@ -439,4 +447,25 @@ a {
 
 .figures dt {
     color: #565050;
+}
+
+dialog {
+    width: min(100% - 2rem, 36rem);
+    max-height: calc(100% - 2rem);
+    padding: 1.4rem;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    color: inherit;
+}
+
+dialog::backdrop {
+    background: #22161580;
+}
+
+dialog h2 {
+    margin-top: 0;
+}
+
+dialog p {
+    margin-block: 0 0.75rem;
 }

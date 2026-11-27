@@ -983,6 +983,8 @@ paths:
           "$ref": "#/components/responses/ValidationError"
         '401':
           "$ref": "#/components/responses/Unauthorized"
+        '404':
+          "$ref": "#/components/responses/NotFound"
         '409':
           description: Insufficient cash, insufficient shares, or no imported close
             available.
