@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Portfolio, StockDetail } from '@wolfie-lists/shared/wolfiehood';
+import type { StockDetail } from '@wolfie-lists/shared/wolfiehood';
 import { Link, useParams } from 'react-router';
 import { useAuth } from './Auth';
 import TradeDialog from './TradeDialog';
@@ -21,7 +21,6 @@ export default function StockPage() {
     const { user } = useAuth();
     const [trading, setTrading] = useState(false);
     const [notice, setNotice] = useState('');
-    const portfolio = useLoad<Portfolio>(user && trading ? '/portfolio' : null);
 
     return <>
         <Link to="/markets">Back to Markets</Link>
@@ -74,8 +73,7 @@ export default function StockPage() {
                 <Link to={apiPath('/lists', { symbol: data.symbol })}>View published lists for {data.symbol}</Link>
             </section>
         </>}
-        {user && data && trading && <TradeDialog stock={data} cash={portfolio.data?.cash}
-            owned={portfolio.data?.positions.find(item => item.stock.id === data.id)?.shares}
+        {user && data && trading && <TradeDialog stock={data}
             close={() => setTrading(false)} filled={result => {
                 setTrading(false);
                 setNotice(`Order filled at ${money(result.trade.fillPrice)}.`);

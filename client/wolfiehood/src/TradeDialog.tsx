@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import type { StockSummary, TradeResult, TradeSide } from '@wolfie-lists/shared/wolfiehood';
+import type { Portfolio, StockSummary, TradeResult, TradeSide } from '@wolfie-lists/shared/wolfiehood';
 import { api, json } from './api';
 import Dialog from './Dialog';
 import { money } from './format';
+import { useLoad } from './useLoad';
 
 export default function TradeDialog({ stock, initialSide = 'BUY', cash, owned, close, filled }: {
     stock: StockSummary; initialSide?: TradeSide; cash?: number; owned?: number;
@@ -12,6 +13,9 @@ export default function TradeDialog({ stock, initialSide = 'BUY', cash, owned, c
     const [quantity, setQuantity] = useState('');
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
+    const portfolio = useLoad<Portfolio>(cash === undefined ? '/portfolio' : null);
+    const availableCash = cash ?? portfolio.data?.cash;
+    const ownedShares = owned ?? portfolio.data?.positions.find(item => item.stock.id === stock.id)?.shares ?? 0;
     const shares = Number(quantity);
     const validShares = /^[1-9]\d*$/.test(quantity) && shares <= 2147483647;
 
@@ -33,7 +37,9 @@ export default function TradeDialog({ stock, initialSide = 'BUY', cash, owned, c
     return <Dialog title={`Trade ${stock.symbol}`} close={() => { if (!pending) close(); }}>
         <form onSubmit={submit} className="account-form">
             <p>Latest imported close {money(stock.latestPrice)}. Trades use simulated money.</p>
-            {cash !== undefined && <p>Available cash {money(cash)} · Owned shares {owned ?? 0}</p>}
+            {portfolio.pending && <p role="status">Loading your cash and holdings…</p>}
+            {portfolio.error && <p role="status">{portfolio.error}</p>}
+            {availableCash !== undefined && <p>Available cash {money(availableCash)} · Owned shares {ownedShares}</p>}
             <label>Order side<select value={side} onChange={event => setSide(event.target.value as TradeSide)}>
                 <option value="BUY">Buy</option><option value="SELL">Sell</option>
             </select></label>
