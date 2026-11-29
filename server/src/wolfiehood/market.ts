@@ -28,7 +28,7 @@ export function quote(row: QuoteRow): StockSummary {
 }
 
 const stockColumns = { symbol: 'symbol', name: 'lower(name)', price: 'latest_price', dayChange: 'day_change_percent', volume: 'volume' } as const;
-const stockSorts = ['symbol', 'name', 'price', 'dayChange', 'volume'] as const;
+const stockSorts = ['symbol', 'name', 'price', 'dayChange', 'volume', 'relevance'] as const;
 const indexes = { SP500: 'is_sp500', DOW30: 'is_dow30', NASDAQ: 'is_nasdaq' } as const;
 
 function optionalPrice(value: unknown, name: string) {
@@ -46,6 +46,11 @@ router.get('/stocks', async (req, res) => {
     const type = enumValue(req.query.type, ['', 'STOCK', 'ETF'] as const, 'type', '');
     const sort = enumValue(req.query.sort, stockSorts, 'sort', 'symbol');
     const order = enumValue(req.query.order, ['asc', 'desc'] as const, 'order', 'asc');
+    const matchPriority = sort === 'relevance' ? `CASE
+        WHEN lower(symbol) = lower($1) THEN 0
+        WHEN strpos(lower(symbol), lower($1)) = 1 THEN 1
+        ELSE 2 END, ` : '';
+    const sortColumn = sort === 'relevance' ? 'symbol' : stockColumns[sort];
     const min = optionalPrice(req.query.minPrice, 'minPrice');
     const max = optionalPrice(req.query.maxPrice, 'maxPrice');
     if (min !== null && max !== null && min > max) throw new InvalidFields({ maxPrice: 'Maximum price must be at least the minimum.' });
@@ -62,7 +67,7 @@ router.get('/stocks', async (req, res) => {
         await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
         const { rows: [count] } = await client.query<{ total: number }>(`SELECT count(*)::int AS total ${clauses}`, values);
         const { rows } = await client.query<QuoteRow>(`SELECT * ${clauses}
-            ORDER BY ${stockColumns[sort]} ${order} NULLS LAST, symbol ASC LIMIT $6 OFFSET $7`, [...values, pageSize, offset]);
+            ORDER BY ${matchPriority}${sortColumn} ${order} NULLS LAST, symbol ASC LIMIT $6 OFFSET $7`, [...values, pageSize, offset]);
         return { items: rows.map(quote), page, pageSize, total: count.total };
     });
     res.json(result);

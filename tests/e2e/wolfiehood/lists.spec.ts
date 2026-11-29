@@ -32,6 +32,7 @@ test('copies a published list into a private draft and deletes only an owned lis
 
     await page.getByRole('button', { name: 'Copy List' }).click();
     await expect(page.getByRole('heading', { name: 'Draft', exact: true })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Edit List' }).getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('link', { name: 'AAPL' })).toBeVisible();
     await page.getByRole('button', { name: 'Delete List' }).click();
     await page.getByRole('button', { name: 'Cancel' }).click();

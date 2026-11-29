@@ -215,6 +215,7 @@ paths:
           minimum: 0
       - name: sort
         in: query
+        description: Relevance puts exact symbol matches first, then symbol prefixes, then other matches.
         schema:
           type: string
           enum:
@@ -223,6 +224,7 @@ paths:
           - price
           - dayChange
           - volume
+          - relevance
           default: symbol
       - name: order
         in: query
@@ -520,6 +522,13 @@ paths:
       summary: Publish an owned non-empty draft
       parameters:
       - "$ref": "#/components/parameters/ListId"
+      requestBody:
+        required: false
+        description: Optionally save the draft edits and publish them atomically.
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UpdateDraftRequest"
       responses:
         '200':
           description: Published; current opinions are updated in the same transaction.
@@ -1514,6 +1523,11 @@ components:
           type: string
           maxLength: 1000
           nullable: true
+        items:
+          type: array
+          description: Optional initial recommendations, starting at position zero.
+          items:
+            "$ref": "#/components/schemas/ListItemInput"
     UpdateDraftRequest:
       type: object
       required:

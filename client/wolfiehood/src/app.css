@@ -495,3 +495,24 @@ dialog p {
     list-style: none;
     padding: 0;
 }
+
+.account-form textarea,
+.account-form select {
+    min-width: 0;
+    padding: 0.5rem;
+    border: 1px solid #a79f9c;
+    border-radius: 0.3rem;
+    font: inherit;
+}
+
+.draft-item {
+    display: grid;
+    gap: 0.45rem;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+}
+
+.editor-stock-search .form-actions {
+    align-items: end;
+}

@@ -4,7 +4,7 @@ import type { ListDetail, ListItem, ListSummary, Page, Rating } from '@wolfie-li
 import { withTransaction } from '../db';
 import { HttpError } from '../middleware/errorHandlers';
 import { optionalUser, requireUser } from './accounts';
-import { InvalidFields, readBody } from './errors';
+import { InvalidFields } from './errors';
 import { enumValue, pageValues, positiveId, searchValue } from './inputs';
 
 export interface ListRow {
@@ -144,18 +144,6 @@ router.get('/lists/:listId', async (req, res) => {
         return readList(client, id, user);
     });
     res.set('Cache-Control', 'no-store').json(result);
-});
-
-router.post('/lists', async (req, res) => {
-    const user = await requireUser(req);
-    const description = listText(readBody(req.body ?? {}).description, 'description', 2000);
-    const draft = await withTransaction(async client => {
-        const { rows: [row] } = await client.query<{ id: number }>(
-            'INSERT INTO lists (owner_id,description) VALUES ($1,$2) RETURNING id', [user, description]
-        );
-        return readList(client, row.id, user);
-    });
-    res.status(201).json(draft);
 });
 
 router.post('/lists/:listId/copy', async (req, res) => {

@@ -12,3 +12,7 @@ export function number(value: number | null | undefined) {
 export function percent(value: number | null | undefined) {
     return value == null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
 }
+
+export function ratingLabel(rating: string) {
+    return rating.toLowerCase().split('_').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+}

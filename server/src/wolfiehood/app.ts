@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { query } from '../db';
 import accounts from './accounts';
+import listEdits from './listEdits';
 import lists from './lists';
 import portfolio from './portfolio';
 import stockDetail from './stockDetail';
@@ -22,7 +23,7 @@ export function createWolfiehoodApp() {
         }
     });
 
-    app.use('/api', accounts, market, stockDetail, portfolio, lists);
+    app.use('/api', accounts, market, stockDetail, portfolio, lists, listEdits);
     app.use('/api', (_req, res) => res.status(404).json({ error: 'Route not found.' }));
     app.use(sendError);
     return app;

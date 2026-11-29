@@ -1,28 +1,32 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import type { ListDetail } from '@wolfie-lists/shared/wolfiehood';
 import { useAuth } from './Auth';
 import { api } from './api';
 import { useLoad } from './useLoad';
-import { money } from './format';
+import { money, ratingLabel } from './format';
 import PageHeading from './PageHeading';
 import { StockLink } from './MarketsPage';
 import { InvestorLink } from './ListsPage';
 import Dialog from './Dialog';
-
-export function ratingLabel(rating: string) {
-    return rating.toLowerCase().split('_').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
-}
+import ListEditor from './ListEditor';
 
 export default function ListPage() {
     const { listId } = useParams();
     const { user } = useAuth();
     const result = useLoad<ListDetail>('/lists/' + encodeURIComponent(listId ?? ''));
     const navigate = useNavigate();
+    const location = useLocation();
+    const [editId, setEditId] = useState<number | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
     const list = result.data;
+
+    function closeEditor() {
+        setEditId(null);
+        if (location.state?.edit) navigate(location.pathname, { replace: true, state: null });
+    }
 
     async function copy() {
         if (!list) return;
@@ -63,6 +67,7 @@ export default function ListPage() {
             {list.description && <p>{list.description}</p>}
             <p>{list.likeCount} likes · {list.commentCount} comments</p>
             {user && <div className="form-actions">
+                {list.canEdit && <button type="button" className="button primary" onClick={() => setEditId(list.id)}>Edit Draft</button>}
                 <button type="button" className="button" disabled={pending} onClick={copy}>Copy List</button>
                 {user.id === list.owner.id && <button type="button" className="button" disabled={pending}
                     onClick={() => { setError(''); setDeleting(true); }}>Delete List</button>}
@@ -76,6 +81,8 @@ export default function ListPage() {
                 </tr>)}</tbody>
             </table></div> : <p>No stock recommendations yet.</p>}
         </section>}
+        {list?.canEdit && (editId === list.id || location.state?.edit) && <ListEditor key={list.id} list={list}
+            close={closeEditor} saved={() => { closeEditor(); result.refresh(); }} />}
         {deleting && <Dialog title="Delete List" close={() => { if (!pending) setDeleting(false); }}>
             <p>This permanently deletes the list and its comments and likes.</p>
             {error && <p role="alert">{error}</p>}

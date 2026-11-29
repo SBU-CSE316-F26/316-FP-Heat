@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { StockDetail } from '@wolfie-lists/shared/wolfiehood';
 import { Link, useParams } from 'react-router';
 import { useAuth } from './Auth';
+import AddToListDialog from './AddToListDialog';
 import TradeDialog from './TradeDialog';
 import { apiPath } from './api';
 import { money, number, percent } from './format';
@@ -19,6 +20,7 @@ export default function StockPage() {
     const stock = useLoad<StockDetail>('/stocks/by-symbol/' + encodeURIComponent(symbol));
     const data = stock.data;
     const { user } = useAuth();
+    const [adding, setAdding] = useState(false);
     const [trading, setTrading] = useState(false);
     const [notice, setNotice] = useState('');
 
@@ -37,8 +39,11 @@ export default function StockPage() {
                     ['Volume', number(data.volume)]
                 ]} />
                 {data.latestPrice === null && <p>No imported closing price.</p>}
-                {user && <button type="button" className="button primary" disabled={data.latestPrice === null}
-                    onClick={() => setTrading(true)}>Trade</button>}
+                {user && <div className="form-actions">
+                    <button type="button" className="button primary" disabled={data.latestPrice === null}
+                        onClick={() => setTrading(true)}>Trade</button>
+                    <button type="button" className="button" onClick={() => setAdding(true)}>Add to List</button>
+                </div>}
             </section>
             <section className="panel">
                 <h2>Statistics</h2>
@@ -73,6 +78,7 @@ export default function StockPage() {
                 <Link to={apiPath('/lists', { symbol: data.symbol, published: 'true' })}>View published lists for {data.symbol}</Link>
             </section>
         </>}
+        {user && data && adding && <AddToListDialog stock={data} close={() => setAdding(false)} />}
         {user && data && trading && <TradeDialog stock={data}
             close={() => setTrading(false)} filled={result => {
                 setTrading(false);
