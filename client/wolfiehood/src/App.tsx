@@ -1,6 +1,8 @@
 import { Link, Route, Routes } from 'react-router';
 import AppShell from './AppShell';
 import { AuthProvider, RequireAuth, useAuth } from './Auth';
+import ListPage from './ListPage';
+import ListsPage from './ListsPage';
 import PortfolioPage from './PortfolioPage';
 import StockPage from './StockPage';
 import MarketsPage from './MarketsPage';
@@ -46,8 +48,8 @@ export default function App() {
                     <Route path="markets" element={<MarketsPage />} />
                     <Route path="stocks/:symbol" element={<StockPage />} />
                     <Route path="trending" element={<PageHeading title="Trending Stocks" />} />
-                    <Route path="lists" element={<PageHeading title="Recommendation Lists" />} />
-                    <Route path="lists/:listId" element={<PageHeading title="Recommendation List" />} />
+                    <Route path="lists" element={<ListsPage />} />
+                    <Route path="lists/:listId" element={<ListPage />} />
                     <Route path="investors" element={<PageHeading title="Investors" />} />
                     <Route path="investors/:userId" element={<PageHeading title="Investor Profile" />} />
                     <Route element={<RequireAuth />}>

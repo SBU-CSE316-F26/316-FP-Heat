@@ -70,7 +70,7 @@ export default function StockPage() {
                     ['Hold', number(data.ratingSummary.hold)], ['Sell', number(data.ratingSummary.sell)],
                     ['Strong Sell', number(data.ratingSummary.strongSell)], ['Average target', money(data.ratingSummary.averageTargetPrice)]
                 ]} />
-                <Link to={apiPath('/lists', { symbol: data.symbol })}>View published lists for {data.symbol}</Link>
+                <Link to={apiPath('/lists', { symbol: data.symbol, published: 'true' })}>View published lists for {data.symbol}</Link>
             </section>
         </>}
         {user && data && trading && <TradeDialog stock={data}

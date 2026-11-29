@@ -53,6 +53,15 @@ async function readStock(identifier: string | number): Promise<StockDetail> {
         const { rows: [annual] } = await client.query<AnnualRow>(
             'SELECT * FROM stock_fundamentals WHERE stock_id = $1 ORDER BY fiscal_end DESC LIMIT 1', [row.id]
         );
+        const { rows: [ratings] } = await client.query<{
+            strong_buy: number; buy: number; hold: number; sell: number; strong_sell: number; average: string | null;
+        }>(`SELECT count(*) FILTER (WHERE rating='STRONG_BUY')::int AS strong_buy,
+                   count(*) FILTER (WHERE rating='BUY')::int AS buy,
+                   count(*) FILTER (WHERE rating='HOLD')::int AS hold,
+                   count(*) FILTER (WHERE rating='SELL')::int AS sell,
+                   count(*) FILTER (WHERE rating='STRONG_SELL')::int AS strong_sell,
+                   avg(target_price) AS average
+            FROM published_opinions WHERE stock_id=$1`, [row.id]);
         const eps = numeric(annual?.eps);
         const shares = numeric(annual?.shares_outstanding);
         const current = quote(row);
@@ -74,7 +83,8 @@ async function readStock(identifier: string | number): Promise<StockDetail> {
                 netIncome: numeric(annual.net_income), eps, assets: numeric(annual.assets),
                 liabilities: numeric(annual.liabilities), equity: numeric(annual.equity)
             } : null,
-            ratingSummary: { strongBuy: 0, buy: 0, hold: 0, sell: 0, strongSell: 0, averageTargetPrice: null }
+            ratingSummary: { strongBuy: ratings.strong_buy, buy: ratings.buy, hold: ratings.hold, sell: ratings.sell,
+                strongSell: ratings.strong_sell, averageTargetPrice: numeric(ratings.average) }
         };
     });
 }

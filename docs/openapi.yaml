@@ -387,6 +387,16 @@ paths:
         description: Only lists containing this symbol
         schema:
           type: string
+      - name: published
+        in: query
+        description: Limit results to published lists.
+        schema:
+          type: boolean
+      - name: drafts
+        in: query
+        description: Limit results to the current member's drafts.
+        schema:
+          type: boolean
       - name: sort
         in: query
         schema:
@@ -397,6 +407,7 @@ paths:
           - comments
           - owner
           - stockCount
+          - saved
           default: date
       - name: order
         in: query
