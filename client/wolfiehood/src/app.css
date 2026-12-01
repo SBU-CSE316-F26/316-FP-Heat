@@ -516,3 +516,10 @@ dialog p {
 .editor-stock-search .form-actions {
     align-items: end;
 }
+
+.editor-body {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}

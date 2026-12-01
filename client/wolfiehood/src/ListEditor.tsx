@@ -98,7 +98,7 @@ export default function ListEditor({ list, close, saved }: {
     }
 
     return <Dialog title="Edit List" close={() => { if (!pending) close(); }}>
-        <div className="account-form" onKeyDown={keyboard}>
+        <fieldset className="account-form editor-body" onKeyDown={keyboard} disabled={pending}>
             <label>Description<textarea maxLength={2000} value={draft.description}
                 onChange={event => { const text = event.target.value; history.set(current => ({ ...current, description: text })); }} /></label>
             <div className="form-actions">
@@ -140,6 +140,6 @@ export default function ListEditor({ list, close, saved }: {
                 <button className="button" type="button" disabled={pending} onClick={() => void submit(false)}>Save Draft</button>
                 <button className="button primary" type="button" disabled={pending} onClick={() => void submit(true)}>Publish</button>
             </div>
-        </div>
+        </fieldset>
     </Dialog>;
 }

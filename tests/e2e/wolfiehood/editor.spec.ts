@@ -64,3 +64,32 @@ test('adds a stock from research to a new draft and refuses a duplicate', async 
     await dialog.getByRole('button', { name: 'Add to List' }).click();
     await expect(dialog.getByRole('alert')).toHaveText('A stock can only appear once in a list.');
 });
+
+test('reopens the saved draft without waiting for a delayed list refresh', async ({ page }) => {
+    await signIn(page.request, 'Patient Editor');
+    let delayReads = false;
+    let release = () => {};
+    const wait = new Promise<void>(resolve => { release = resolve; });
+    await page.route(/\/api\/lists\/\d+$/, async route => {
+        if (delayReads && route.request().method() === 'GET') await wait;
+        await route.continue();
+    });
+    try {
+        await page.goto('/lists');
+        await page.getByRole('button', { name: 'Create List' }).click();
+        const edit = page.getByRole('dialog', { name: 'Edit List' });
+        await edit.getByLabel('Description').fill('My saved revision');
+        delayReads = true;
+        await edit.getByRole('button', { name: 'Save Draft' }).click();
+        await expect(edit).toBeHidden();
+        await page.getByRole('button', { name: 'Edit Draft' }).click();
+        await expect(edit.getByLabel('Description')).toHaveValue('My saved revision', { timeout: 1500 });
+        await edit.getByLabel('Description').fill('Discard this');
+        await edit.getByRole('button', { name: 'Cancel' }).click();
+        await page.getByRole('button', { name: 'Edit Draft' }).click();
+        await expect(edit.getByLabel('Description')).toHaveValue('My saved revision');
+        await expect(edit.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    } finally {
+        release();
+    }
+});
