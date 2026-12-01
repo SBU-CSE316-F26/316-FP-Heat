@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import type { ListDetail } from '@wolfie-lists/shared/wolfiehood';
+import type { LikeResult, ListDetail } from '@wolfie-lists/shared/wolfiehood';
 import { useAuth } from './Auth';
 import { api } from './api';
 import { useLoad } from './useLoad';
@@ -8,6 +8,7 @@ import { money, ratingLabel } from './format';
 import PageHeading from './PageHeading';
 import { StockLink } from './MarketsPage';
 import { InvestorLink } from './ListsPage';
+import CommentsSection from './CommentsSection';
 import Dialog from './Dialog';
 import ListEditor from './ListEditor';
 
@@ -42,6 +43,22 @@ export default function ListPage() {
         }
     }
 
+    async function toggleLike() {
+        if (!list) return;
+        setPending(true);
+        setError('');
+        try {
+            const liked = await api<LikeResult>(`/lists/${list.id}/like`, {
+                method: list.isLikedByCurrentUser ? 'DELETE' : 'PUT'
+            });
+            result.replace({ ...list, likeCount: liked.likeCount, isLikedByCurrentUser: liked.likedByCurrentUser });
+        } catch (failure) {
+            setError(failure instanceof Error ? failure.message : 'Could not change the like.');
+        } finally {
+            setPending(false);
+        }
+    }
+
     async function remove() {
         if (!list) return;
         setPending(true);
@@ -65,8 +82,12 @@ export default function ListPage() {
         {list && <section className="panel">
             <p>By <InvestorLink {...list.owner} /></p>
             {list.description && <p>{list.description}</p>}
-            <p>{list.likeCount} likes · {list.commentCount} comments</p>
+            <p>{!user && `${list.likeCount} ${list.likeCount === 1 ? 'like' : 'likes'} · `}{list.commentCount} comments</p>
             {user && <div className="form-actions">
+                <button type="button" className="button" aria-pressed={list.isLikedByCurrentUser}
+                    disabled={pending} onClick={toggleLike}>
+                    {list.isLikedByCurrentUser ? 'Unlike List' : 'Like List'} ({list.likeCount})
+                </button>
                 {list.canEdit && <button type="button" className="button primary" onClick={() => setEditId(list.id)}>Edit Draft</button>}
                 <button type="button" className="button" disabled={pending} onClick={copy}>Copy List</button>
                 {user.id === list.owner.id && <button type="button" className="button" disabled={pending}
@@ -81,6 +102,7 @@ export default function ListPage() {
                 </tr>)}</tbody>
             </table></div> : <p>No stock recommendations yet.</p>}
         </section>}
+        {list && <CommentsSection type="lists" id={list.id} key={list.id} onChanged={result.refresh} />}
         {list?.canEdit && (editId === list.id || location.state?.edit) && <ListEditor key={list.id} list={list}
             close={closeEditor} saved={value => { result.replace(value); closeEditor(); }} />}
         {deleting && <Dialog title="Delete List" close={() => { if (!pending) setDeleting(false); }}>

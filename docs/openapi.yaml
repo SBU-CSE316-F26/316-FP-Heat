@@ -845,6 +845,12 @@ paths:
           "$ref": "#/components/responses/Unauthorized"
         '404':
           "$ref": "#/components/responses/NotFound"
+        '409':
+          description: A reply cannot itself have replies.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
       security:
       - cookieAuth: []
   "/comments/{commentId}":

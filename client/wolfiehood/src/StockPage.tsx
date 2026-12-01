@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { StockDetail } from '@wolfie-lists/shared/wolfiehood';
 import { Link, useParams } from 'react-router';
 import { useAuth } from './Auth';
+import CommentsSection from './CommentsSection';
 import AddToListDialog from './AddToListDialog';
 import TradeDialog from './TradeDialog';
 import { apiPath } from './api';
@@ -77,6 +78,7 @@ export default function StockPage() {
                 ]} />
                 <Link to={apiPath('/lists', { symbol: data.symbol, published: 'true' })}>View published lists for {data.symbol}</Link>
             </section>
+            <CommentsSection key={data.id} type="stocks" id={data.id} />
         </>}
         {user && data && adding && <AddToListDialog stock={data} close={() => setAdding(false)} />}
         {user && data && trading && <TradeDialog stock={data}

@@ -523,3 +523,33 @@ dialog p {
     border: 0;
     min-width: 0;
 }
+
+.comment,
+.comment-form {
+    padding-block: 0.7rem;
+}
+
+.comment {
+    border-top: 1px solid var(--border);
+}
+
+.comment.reply {
+    margin-left: clamp(0.5rem, 4vw, 1.6rem);
+    padding-left: 0.65rem;
+    border-top: 0;
+    border-left: 2px solid var(--border);
+}
+
+.comment p {
+    margin-block: 0.25rem 0.55rem;
+}
+
+.comment-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.comment-actions {
+    flex-wrap: wrap;
+    margin-bottom: 0.5rem;
+}

@@ -55,7 +55,7 @@ export const listMetadata = `l.*, u.username AS owner_name, u.avatar_url AS owne
         WHERE i.list_id=l.id ORDER BY i.position LIMIT 5)) AS stock_preview,
     (SELECT count(*)::int FROM list_items i WHERE i.list_id=l.id) AS stock_count,
     (SELECT count(*)::int FROM list_likes likes WHERE likes.list_id=l.id) AS like_count,
-    0 AS comment_count`;
+    (SELECT count(*)::int FROM comments c WHERE c.list_id=l.id) AS comment_count`;
 
 export const itemsSql = `SELECT i.*, s.symbol, s.name FROM list_items i JOIN stocks s ON s.id = i.stock_id`;
 
