@@ -8,13 +8,18 @@ test('shows the market close, index performance, movers and stock search', async
     const sectors = page.getByRole('table', { name: 'Sectors' });
     await expect(sectors.getByRole('columnheader', { name: 'Stocks' })).toBeVisible();
     await expect(sectors.getByRole('row', { name: /Technology/ }).getByRole('cell').first()).toHaveText('28');
-    await expect(page.getByRole('heading', { name: 'S&P 500 Gainers' }).locator('..')).toContainText('AAPL');
-    await expect(page.getByRole('heading', { name: 'S&P 500 Losers' }).locator('..')).toContainText('MSFT');
+    const gainers = page.getByRole('heading', { name: 'S&P 500 Gainers' }).locator('..');
+    const losers = page.getByRole('heading', { name: 'S&P 500 Losers' }).locator('..');
+    await expect(gainers).toContainText('AAPL');
+    await expect(gainers.getByText('+10.00%', { exact: true })).toHaveClass('change-positive');
+    await expect(losers).toContainText('MSFT');
+    await expect(losers.getByText('-5.00%', { exact: true })).toHaveClass('change-negative');
     const active = page.getByRole('table', { name: 'Most Active' });
     await expect(active.locator('tbody tr')).toHaveCount(5);
     const first = active.locator('tbody tr').first();
     await expect(first.getByRole('link')).toHaveText('T26');
     await expect(first.getByRole('cell')).toHaveText(['$300.00', '0.00%', '30,000']);
+    await expect(first.getByRole('cell', { name: '0.00%', exact: true })).not.toHaveClass(/change-(positive|negative)/);
 
     await page.getByRole('button', { name: 'Stock Search' }).click();
     await page.getByLabel('Symbol or company').fill('apple');

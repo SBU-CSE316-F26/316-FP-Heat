@@ -13,6 +13,11 @@ export function percent(value: number | null | undefined) {
     return value == null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
 }
 
+export function changeClass(value: number | null | undefined) {
+    if (value == null || value === 0) return undefined;
+    return value > 0 ? 'change-positive' : 'change-negative';
+}
+
 export function ratingLabel(rating: string) {
     return rating.toLowerCase().split('_').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
 }

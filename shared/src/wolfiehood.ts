@@ -218,4 +218,6 @@ export interface InvestorRow {
 export interface InvestorProfile extends InvestorRow {
     positions?: Position[];
     publishedLists: ListSummary[];
+    publishedPage: number;
+    publishedPageSize: number;
 }

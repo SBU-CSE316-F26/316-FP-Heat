@@ -1,17 +1,12 @@
 import { useState } from 'react';
 import type { Page, Portfolio, StockSummary, Trade } from '@wolfie-lists/shared/wolfiehood';
 import { api, apiPath } from './api';
-import { money, number, percent } from './format';
+import { changeClass, money, number, percent } from './format';
 import PageHeading from './PageHeading';
 import Dialog from './Dialog';
 import TradeDialog from './TradeDialog';
 import { Pagination, StockLink } from './MarketsPage';
 import { useLoad } from './useLoad';
-
-function changeClass(value: number | null) {
-    if (value === null || value === 0) return undefined;
-    return value > 0 ? 'change-positive' : 'change-negative';
-}
 
 export default function PortfolioPage() {
     const portfolio = useLoad<Portfolio>('/portfolio');
@@ -60,7 +55,7 @@ export default function PortfolioPage() {
                     <div><dt>Cash</dt><dd>{money(data.cash)}</dd></div>
                     <div><dt>Holdings Value</dt><dd>{money(data.holdingsValue)}</dd></div>
                     <div><dt>Equity</dt><dd>{money(data.equity)}</dd></div>
-                    <div><dt>Total Return</dt><dd>{percent(data.totalReturn * 100)}</dd></div>
+                    <div><dt>Total Return</dt><dd className={changeClass(data.totalReturn)}>{percent(data.totalReturn * 100)}</dd></div>
                 </dl>
                 <button type="button" className="button" onClick={() => { setError(''); setConfirm(true); }}>Start Over</button>
             </section>

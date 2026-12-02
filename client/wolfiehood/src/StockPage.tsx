@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { StockDetail } from '@wolfie-lists/shared/wolfiehood';
 import { Link, useParams } from 'react-router';
 import { useAuth } from './Auth';
@@ -6,11 +6,11 @@ import CommentsSection from './CommentsSection';
 import AddToListDialog from './AddToListDialog';
 import TradeDialog from './TradeDialog';
 import { apiPath } from './api';
-import { money, number, percent } from './format';
+import { changeClass, money, number, percent } from './format';
 import PageHeading from './PageHeading';
 import { useLoad } from './useLoad';
 
-function Figures({ values, wide = false }: { values: [string, string][]; wide?: boolean }) {
+function Figures({ values, wide = false }: { values: [string, ReactNode][]; wide?: boolean }) {
     return <dl className={wide ? 'figures figures-wide' : 'figures'}>{values.map(([label, value]) => <div key={label}>
         <dt>{label}</dt><dd>{value}</dd>
     </div>)}</dl>;
@@ -36,7 +36,8 @@ export default function StockPage() {
                 <h2>{data.name}</h2>
                 <p>{[data.exchange, data.sector, data.type, ...data.indexes].filter(Boolean).join(' · ')}</p>
                 <Figures values={[
-                    ['Latest close', money(data.latestPrice)], ['Day change', percent(data.dayChangePercent)],
+                    ['Latest close', money(data.latestPrice)],
+                    ['Day change', <span className={changeClass(data.dayChangePercent)}>{percent(data.dayChangePercent)}</span>],
                     ['Volume', number(data.volume)]
                 ]} />
                 {data.latestPrice === null && <p>No imported closing price.</p>}
@@ -57,7 +58,9 @@ export default function StockPage() {
             </section>
             <section className="panel">
                 <h2>Price Returns</h2>
-                <Figures values={Object.entries(data.returns).map(([period, change]) => [period, percent(change)])} />
+                <Figures values={Object.entries(data.returns).map(([period, change]) => [
+                    period, <span className={changeClass(change)}>{percent(change)}</span>
+                ])} />
                 {Object.values(data.returns).some(value => value === null) && <p>Some periods have insufficient price history.</p>}
             </section>
             <section className="panel">

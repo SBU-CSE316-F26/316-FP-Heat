@@ -2,7 +2,7 @@ import type { FormEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import type { MarketOverview, Page, StockSummary } from '@wolfie-lists/shared/wolfiehood';
 import { apiPath } from './api';
-import { money, number, percent } from './format';
+import { changeClass, money, number, percent } from './format';
 import PageHeading from './PageHeading';
 import { useLoad } from './useLoad';
 
@@ -28,7 +28,9 @@ function StocksTable({ stocks }: { stocks: StockSummary[] }) {
             <th scope="col">Day change</th><th scope="col">Volume</th></tr></thead>
         <tbody>{stocks.map(stock => <tr key={stock.id}>
             <th scope="row"><StockLink symbol={stock.symbol} /></th><td>{stock.name}</td>
-            <td>{money(stock.latestPrice)}</td><td>{percent(stock.dayChangePercent)}</td><td>{number(stock.volume)}</td>
+            <td>{money(stock.latestPrice)}</td>
+            <td className={changeClass(stock.dayChangePercent)}>{percent(stock.dayChangePercent)}</td>
+            <td>{number(stock.volume)}</td>
         </tr>)}</tbody>
     </table></div>;
 }
@@ -117,14 +119,14 @@ function Overview() {
             <div className="market-grid">{data.indexCards.map(card => <article key={card.name}>
                 <h3>{{ SP500: 'S&P 500', DOW30: 'Dow 30', NASDAQ: 'NASDAQ' }[card.name] ?? card.name}</h3>
                 <p>{money(card.equalWeightValue)} equal-weight average</p>
-                <p>{percent(card.dayChange)} · {card.advancers} up · {card.decliners} down</p>
+                <p><span className={changeClass(card.dayChange)}>{percent(card.dayChange)}</span> · {card.advancers} up · {card.decliners} down</p>
             </article>)}</div>
             <h3 id="market-sectors">Sectors</h3>
             {data.sectors.length ? <div className="table-scroll"><table aria-labelledby="market-sectors">
                 <thead><tr><th scope="col">Sector</th><th scope="col">Stocks</th><th scope="col">Day change</th></tr></thead>
                 <tbody>{data.sectors.map(item => <tr key={item.sector}>
                     <th scope="row">{item.sector}</th><td>{number(item.stockCount)}</td>
-                    <td>{percent(item.dayChangePercent)}</td>
+                    <td className={changeClass(item.dayChangePercent)}>{percent(item.dayChangePercent)}</td>
                 </tr>)}</tbody>
             </table></div>
                 : <p>No sector prices available.</p>}
@@ -135,7 +137,8 @@ function Overview() {
             ] as const).map(([heading, stocks]) => <section className="panel" key={heading}>
                 <h2>{heading}</h2>
                 {stocks.length ? <ul className="movers">{stocks.map(stock => <li key={stock.id}>
-                    <StockLink symbol={stock.symbol} /><span>{percent(stock.dayChangePercent)}</span>
+                    <StockLink symbol={stock.symbol} />
+                    <span className={changeClass(stock.dayChangePercent)}>{percent(stock.dayChangePercent)}</span>
                 </li>)}</ul> : <p>No matching stocks.</p>}
             </section>)}
             <section className="panel">
@@ -145,7 +148,8 @@ function Overview() {
                         <th scope="col">Day change</th><th scope="col">Volume</th></tr></thead>
                     <tbody>{data.mostActive.map(stock => <tr key={stock.id}>
                         <th scope="row"><StockLink symbol={stock.symbol} /></th><td>{money(stock.latestPrice)}</td>
-                        <td>{percent(stock.dayChangePercent)}</td><td>{number(stock.volume)}</td>
+                        <td className={changeClass(stock.dayChangePercent)}>{percent(stock.dayChangePercent)}</td>
+                        <td>{number(stock.volume)}</td>
                     </tr>)}</tbody>
                 </table></div> : <p>No matching stocks.</p>}
             </section>
