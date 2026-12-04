@@ -62,3 +62,46 @@ it('imports only annual SEC values for the selected equity, using an identifying
     expect(details.status).toBe(200);
     expect(details.body.fundamentals).toMatchObject({ fiscalYear: 2025, revenue: 1000, assets: 2000, eps: null });
 });
+
+it('downloads a complete universe without manual snapshots and leaves it intact on bad downloads', async () => {
+    const { dow30 } = await import('../../src/wolfiehood/data/universeSources');
+    const { importUniverse } = await import('../../src/wolfiehood/data/importMarket');
+    const csv = 'Symbol,Name,Sector\n' + Array.from({ length: 500 }, (_, i) =>
+        (i === 0 ? 'BRK-B' : 'S' + i) + ',"Company, ' + i + '",Technology').join('\n');
+    const transport = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response(csv))
+        .mockResolvedValueOnce(new Response('Symbol|Security Name|Test Issue|ETF\nABC|ABC Company|N|N\n'))
+        .mockResolvedValueOnce(new Response('ACT Symbol|Security Name|Exchange|Test Issue|ETF\n'
+            + [...dow30.map(row => row.symbol), 'BRK.B', ...Array.from({ length: 499 }, (_, i) => 'S' + (i + 1))]
+                .map(symbol => `${symbol}|${symbol} Company|N|N|N`).join('\n') + '\nOUTSIDE|Excluded ETF|P|N|Y\n'));
+    expect(await importUniverse(undefined, undefined, transport)).toBeGreaterThanOrEqual(530);
+    const before = await query('SELECT * FROM stocks ORDER BY id');
+    const bad = vi.fn<typeof fetch>().mockResolvedValue(new Response('Symbol,Name,Sector\nONLY,One,Technology'));
+    await expect(importUniverse(undefined, undefined, bad)).rejects.toThrow('incomplete');
+    expect(await query('SELECT * FROM stocks ORDER BY id')).toEqual(before);
+    expect(transport.mock.calls[0][0]).toContain('constituents.csv');
+    expect(transport.mock.calls[1][0]).toContain('nasdaqlisted.txt');
+    expect(transport.mock.calls[2][0]).toContain('otherlisted.txt');
+    expect(await query("SELECT symbol,exchange,type,is_nasdaq FROM stocks WHERE symbol='BRK.B'"))
+        .toEqual([{ symbol: 'BRK.B', exchange: 'NYSE', type: 'STOCK', is_nasdaq: false }]);
+    expect(await query("SELECT 1 FROM stocks WHERE symbol='OUTSIDE'")).toEqual([]);
+    const failedOther = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response(csv))
+        .mockResolvedValueOnce(new Response('Symbol|Security Name|Test Issue|ETF\nABC|ABC Company|N|N\n'))
+        .mockResolvedValueOnce(new Response('', { status: 403 }));
+    await expect(importUniverse(undefined, undefined, failedOther)).rejects.toThrow('HTTP 403');
+    expect(await query('SELECT * FROM stocks ORDER BY id')).toEqual(before);
+});
+
+it('parses both directory formats, maps listing exchanges and rejects malformed input', async () => {
+    const { parseOtherListed } = await import('../../src/wolfiehood/data/importMarket');
+    const { parseSp500 } = await import('../../src/wolfiehood/data/universeSources');
+    const header = 'ACT Symbol|Security Name|Exchange|Test Issue|ETF\n';
+    const rows = parseOtherListed(header + 'X|Example|P|N|Y\nTEST|Test|N|Y|N\nFile Creation Time: now||||');
+    expect(rows).toMatchObject([{ symbol: 'X', exchange: 'NYSE Arca', type: 'ETF', is_nasdaq: false }]);
+    expect(() => parseOtherListed(header + 'X|Example|UNKNOWN|N|N')).toThrow('Unknown exchange');
+    expect(() => parseOtherListed(header + 'X|Example|N||N')).toThrow('test issue');
+    const csv = 'Symbol,Security,GICS Sector\n' + Array.from({ length: 500 }, (_, i) =>
+        `S${i},Company ${i},Technology`).join('\n');
+    expect(parseSp500(csv)).toHaveLength(500);
+});

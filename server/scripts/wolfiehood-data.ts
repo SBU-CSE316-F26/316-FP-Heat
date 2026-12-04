@@ -6,7 +6,7 @@ import { generateSample } from '../src/wolfiehood/data/sampleData';
 import { importFundamentals } from '../src/wolfiehood/data/importFundamentals';
 import { importPrices, importUniverse } from '../src/wolfiehood/data/importMarket';
 
-const [command, first, second] = process.argv.slice(2);
+const [command, first, second, third] = process.argv.slice(2);
 const database = process.env.WOLFIEHOOD_DATABASE_URL;
 if (!database) throw new Error('Set WOLFIEHOOD_DATABASE_URL in server/.env.');
 connectDatabase(database);
@@ -14,9 +14,8 @@ try {
     await migrateWolfiehood();
     if (command === 'universe') {
         const path = first ?? process.env.WOLFIEHOOD_INDEX_FILE;
-        if (!path) throw new Error('Pass the index constituent JSON path to data:universe.');
         const cwd = process.env.INIT_CWD ?? process.cwd();
-        console.log({ securities: await importUniverse(resolve(cwd, path), second ? resolve(cwd, second) : undefined) });
+        console.log({ securities: await importUniverse(path ? resolve(cwd, path) : undefined, second ? resolve(cwd, second) : undefined, fetch, third ? resolve(cwd, third) : undefined) });
     } else if (command === 'prices') {
         const key = process.env.MASSIVE_API_KEY;
         if (!key) throw new Error('Set MASSIVE_API_KEY in server/.env.');

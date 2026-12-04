@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { StockType } from '@wolfie-lists/shared/wolfiehood';
+import { dow30, parseSp500, sp500Url } from './universeSources';
 import { query, withTransaction } from '../../db';
 
 interface Constituent {
@@ -18,39 +19,51 @@ interface StockInput extends Constituent {
     is_nasdaq: boolean;
 }
 
+export const otherListedUrl = 'https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt';
 export const nasdaqUrl = 'https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt';
 
 export function stockSymbol(value: string): string {
     return value.trim().toUpperCase().replace(/-/g, '.');
 }
 
-export function parseNasdaq(text: string): StockInput[] {
+const exchanges: Record<string, string> = {
+    A: 'NYSE American', N: 'NYSE', P: 'NYSE Arca', Z: 'Cboe BZX', V: 'IEX', F: 'TXSE'
+};
+
+function parseDirectory(text: string, other: boolean): StockInput[] {
     const [heading, ...lines] = text.trim().split(/\r?\n/);
     const fields = heading.replace(/^\uFEFF/, '').split('|');
-    const positions = ['Symbol', 'Security Name', 'Test Issue', 'ETF'].map(name => fields.indexOf(name));
+    const positions = [other ? 'ACT Symbol' : 'Symbol', 'Security Name', 'Test Issue', 'ETF', ...(other ? ['Exchange'] : [])].map(name => fields.indexOf(name));
     if (positions.some(index => index < 0)) throw new Error('Unexpected Nasdaq symbol directory header.');
-    const [ticker, company, testIssue, etf] = positions;
+    const [ticker, company, testIssue, etf, market] = positions;
     const stocks: StockInput[] = [];
     for (const line of lines) {
         if (!line || line.startsWith('File Creation Time:')) continue;
         const values = line.split('|');
-        if (values[testIssue] !== 'N') continue;
+        if (values[testIssue] === 'Y') continue;
+        if (values[testIssue] !== 'N') throw new Error('Invalid test issue marker in symbol directory.');
         if (!values[ticker] || !values[company] || !['N', 'Y'].includes(values[etf])) {
             throw new Error('Invalid Nasdaq symbol directory row.');
         }
+        const exchange = other ? exchanges[values[market]] : 'NASDAQ';
+        if (!exchange) throw new Error('Unknown exchange code: ' + values[market]);
         stocks.push({
-            symbol: stockSymbol(values[ticker]), name: values[company].trim(), exchange: 'NASDAQ',
-            type: values[etf] === 'Y' ? 'ETF' : 'STOCK', is_sp500: false, is_dow30: false, is_nasdaq: true
+            symbol: stockSymbol(values[ticker]), name: values[company].trim(), exchange,
+            type: values[etf] === 'Y' ? 'ETF' : 'STOCK', is_sp500: false, is_dow30: false, is_nasdaq: !other
         });
     }
     if (!stocks.length) throw new Error('Nasdaq directory contained no securities.');
     return stocks;
 }
 
-export async function syncUniverse(directory: string, constituents: unknown) {
+export const parseNasdaq = (text: string) => parseDirectory(text, false);
+export const parseOtherListed = (text: string) => parseDirectory(text, true);
+
+export async function syncUniverse(directory: string, constituents: unknown, otherDirectory?: string) {
     if (!constituents || typeof constituents !== 'object') throw new Error('Supply S&P 500 and Dow 30 constituent arrays.');
     const input = constituents as { sp500?: unknown; dow30?: unknown; metadata?: unknown };
     const build = new Map(parseNasdaq(directory).map(row => [row.symbol, row]));
+    const others = new Map((otherDirectory === undefined ? [] : parseOtherListed(otherDirectory)).map(row => [row.symbol, row]));
     const members = [['is_sp500', input.sp500], ['is_dow30', input.dow30]] as const;
     for (const [key, list] of members) {
         if (!Array.isArray(list) || !list.length) throw new Error('Each index must have at least one constituent.');
@@ -60,7 +73,8 @@ export async function syncUniverse(directory: string, constituents: unknown) {
             }
             const symbol = stockSymbol(member.symbol);
             if (!/^[A-Z0-9.$^]{1,20}$/.test(symbol)) throw new Error('Invalid index constituent symbol.');
-            const previous = build.get(symbol);
+            const previous = build.get(symbol) ?? others.get(symbol);
+            if (otherDirectory !== undefined && !previous) throw new Error('Index member missing from symbol directories: ' + symbol);
             build.set(symbol, {
                 symbol, name: member.name,
                 exchange: previous?.exchange ?? member.exchange,
@@ -117,11 +131,16 @@ export async function fetchWithRetry(url: string, headers: Record<string, string
     throw new Error('Market data service did not respond.');
 }
 
-export async function importUniverse(constituentPath: string, nasdaqPath?: string) {
-    const constituents = JSON.parse(await readFile(constituentPath, 'utf8')) as unknown;
+export async function importUniverse(constituentPath?: string, nasdaqPath?: string, transport = fetch, otherPath?: string) {
+    const constituents = constituentPath
+        ? constituentPath.endsWith('.json') ? JSON.parse(await readFile(constituentPath, 'utf8')) as unknown
+            : { sp500: parseSp500(await readFile(constituentPath, 'utf8')), dow30 }
+        : { sp500: parseSp500(await (await fetchWithRetry(sp500Url, {}, transport)).text()), dow30 };
     const directory = nasdaqPath ? await readFile(nasdaqPath, 'utf8')
-        : await (await fetchWithRetry(nasdaqUrl, {})).text();
-    return syncUniverse(directory, constituents);
+        : await (await fetchWithRetry(nasdaqUrl, {}, transport)).text();
+    const others = otherPath ? await readFile(otherPath, 'utf8')
+        : await (await fetchWithRetry(otherListedUrl, {}, transport)).text();
+    return syncUniverse(directory, constituents, others);
 }
 
 interface DailyBar {

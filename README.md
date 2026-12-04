@@ -44,16 +44,16 @@ tests. Its `seed` and `migrate` commands target the HW4 database.
 
 ## Market data
 
-1. Run `npm run data:universe -- /path/to/constituents.json`. Use current
-   S&P 500 and Dow 30 constituent snapshots from the **Constituents** section of the index pages. Save them
-   as JSON with arrays named `sp500` and `dow30`. The index pages are
-   [S&P 500](https://www.spglobal.com/spdji/en/indices/equity/sp-500/) and
-   [Dow Jones Industrial Average](https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/). Each entry has `symbol` and `name`, with optional
-   `exchange`, `sector` and `type` (`STOCK` or `ETF`). An optional
-   `metadata` array can supply sectors for other Nasdaq symbols. The script
-   merges these snapshots with the [Nasdaq Trader symbol directory](https://nasdaqtrader.com/Trader.aspx?id=SymbolDirDefs).
-   Pass a second path to use a saved Nasdaq file. Expect under a minute once
-   the constituent file is prepared.
+1. Run `npm run data:universe`. The command downloads the maintained
+   [S&P 500 constituent CSV](https://github.com/datasets/s-and-p-500-companies/blob/main/data/constituents.csv)
+   and both [Nasdaq Trader directories](https://nasdaqtrader.com/Trader.aspx?id=SymbolDirDefs),
+   including `nasdaqlisted.txt` and `otherlisted.txt`, then merges the Dow 30 membership snapshot in
+   `server/src/wolfiehood/data/universeSources.ts`. Expect under a minute.
+   Downloads and parsing finish before any database changes. An incomplete
+   S&P table causes the import to fail. For saved input, pass a constituent
+   CSV or JSON path, followed by optional Nasdaq and other-listed directory paths. For example: `npm run data:universe -- /path/sp500_constituents.csv /path/nasdaqlisted.txt /path/otherlisted.txt`. The JSON has `sp500` and
+   `dow30` arrays with `symbol`, `name` and optional `sector`, `exchange`,
+   `type` fields. `WOLFIEHOOD_INDEX_FILE` can also select that JSON.
 2. Get a Massive API key with access to U.S. equities grouped daily bars
    and set `MASSIVE_API_KEY` in `server/.env`. Run `npm run data:prices`
    to import a year of completed daily closes, or pass inclusive dates
