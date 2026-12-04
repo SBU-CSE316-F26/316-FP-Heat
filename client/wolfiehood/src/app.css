@@ -553,3 +553,13 @@ dialog p {
     flex-wrap: wrap;
     margin-bottom: 0.5rem;
 }
+
+.field-error {
+    color: var(--wolfie-dark-red);
+    font-size: 0.9rem;
+    font-weight: 400;
+}
+
+.account-form [aria-invalid=true] {
+    border-color: var(--wolfie-red);
+}
