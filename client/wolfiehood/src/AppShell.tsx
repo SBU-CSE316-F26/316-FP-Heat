@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Outlet, matchPath, useLocation, useNavigate } from 'react-router';
+import { Link, Outlet, matchPath, useLocation } from 'react-router';
 import { useAuth } from './Auth';
 
 const publicLinks = [
@@ -13,7 +13,6 @@ function AccountMenu() {
     const menu = useRef<HTMLDetailsElement>(null);
     const trigger = useRef<HTMLElement>(null);
     const location = useLocation();
-    const navigate = useNavigate();
     const { user, logout } = useAuth();
     const [error, setError] = useState('');
     const [pending, setPending] = useState(false);
@@ -39,7 +38,6 @@ function AccountMenu() {
         setError('');
         try {
             await logout();
-            navigate('/', { replace: true });
         } catch {
             setError('Could not log out. Try again.');
         } finally {

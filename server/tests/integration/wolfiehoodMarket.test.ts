@@ -10,6 +10,7 @@ beforeAll(async () => { await startDatabaseWithMigrations(migrateWolfiehood); })
 afterAll(stopDatabase);
 
 it('merges universe members and resumes grouped prices using committed dates only', async () => {
+    expect((await request(createWolfiehoodApp()).get('/api/markets/overview')).status).toBe(503);
     const directory = 'Symbol|Security Name|Test Issue|ETF\nABC|ABC Company|N|N\nETF|ETF Company|N|Y\nTEST|Test issue|Y|N\n';
     const constituents = {
         sp500: [{ symbol: 'ABC', name: 'ABC Company', sector: 'Technology' }],

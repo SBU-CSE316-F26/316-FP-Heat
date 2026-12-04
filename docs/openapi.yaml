@@ -6,6 +6,7 @@ info:
     REST API for Wolfiehood, a stock-research and simulated-trading application.
     Market prices are end-of-day prices imported into PostgreSQL. Request handlers
     never fetch live prices from a market-data provider. All money is simulated.
+    Daily percentage changes are in percent units. Total portfolio returns are fractions.
 servers:
 - url: http://localhost:4000/api
   description: Local development server
@@ -273,7 +274,7 @@ paths:
         schema:
           type: string
           minLength: 1
-          maxLength: 10
+          maxLength: 20
       responses:
         '200':
           description: Stock metadata, latest price, statistics, returns, fundamentals

@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { api, ApiError, json, type Account } from './api';
 
 interface AuthValue {
     user: Account | null;
-    status: 'loading' | 'ready' | 'error';
+    status: 'loading' | 'ready' | 'error' | 'signing-out';
     retry(): void;
     login(email: string, password: string): Promise<void>;
     logout(): Promise<void>;
@@ -18,6 +18,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [status, setStatus] = useState<AuthValue['status']>('loading');
     const [attempt, setAttempt] = useState(0);
     const pendingCheck = useRef<AbortController>(null);
+    const { pathname } = useLocation();
+    const navigate = useNavigate();
 
     useEffect(() => {
         const controller = new AbortController();
@@ -40,6 +42,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return () => controller.abort();
     }, [attempt]);
 
+    useEffect(() => {
+        if (status === 'signing-out' && pathname === '/') setStatus('ready');
+    }, [pathname, status]);
+
     function retry() {
         setStatus('loading');
         setAttempt(value => value + 1);
@@ -58,7 +64,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (error) {
             if (!(error instanceof ApiError) || error.status !== 401) throw error;
         }
+        pendingCheck.current?.abort();
+        setStatus('signing-out');
         setUser(null);
+        navigate('/', { replace: true });
     }
 
     return <AuthContext.Provider value={{ user, status, retry, login, logout, setUser }}>{children}</AuthContext.Provider>;
@@ -72,7 +81,7 @@ export function useAuth() {
 
 export function RequireAuth() {
     const { user, status, retry } = useAuth();
-    if (status === 'loading') return <p role="status">Checking your session…</p>;
+    if (status === 'loading' || status === 'signing-out') return <p role="status">Checking your session…</p>;
     if (status === 'error') return <section>
         <p role="alert">Could not check your session.</p>
         <button className="button" type="button" onClick={retry}>Try again</button>

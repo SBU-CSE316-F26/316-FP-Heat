@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { resolve } from 'node:path';
 import { closeDatabase, connectDatabase } from '../src/db';
 import { migrateWolfiehood } from '../src/wolfiehood/migrate';
+import { generateSample } from '../src/wolfiehood/data/sampleData';
 import { importFundamentals } from '../src/wolfiehood/data/importFundamentals';
 import { importPrices, importUniverse } from '../src/wolfiehood/data/importMarket';
 
@@ -30,6 +31,14 @@ try {
         }));
     } else if (command === 'fundamentals') {
         console.log(await importFundamentals(process.env.SEC_USER_AGENT ?? '', first));
+    } else if (command === 'sample' || command === 'reset') {
+        const start = Date.now();
+        if (command === 'reset' && process.env.NODE_ENV === 'production') throw new Error('Sample reset is for development.');
+        const result = await generateSample({
+            seed: first ?? process.env.WOLFIEHOOD_SEED ?? 'wolfiehood-2026',
+            anchor: second ? new Date(second) : new Date(), reset: command === 'reset'
+        });
+        console.log({ ...result, seconds: (Date.now() - start) / 1000 });
     } else {
         throw new Error('Unknown market data command.');
     }

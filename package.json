@@ -30,7 +30,9 @@
         "migrate": "npm run migrate -w server",
         "data:universe": "npm run data:universe -w server --",
         "data:prices": "npm run data:prices -w server --",
-        "data:fundamentals": "npm run data:fundamentals -w server --"
+        "data:fundamentals": "npm run data:fundamentals -w server --",
+        "data:sample": "npm run data:sample -w server --",
+        "data:reset": "npm run data:reset -w server --"
     },
     "devDependencies": {
         "@playwright/test": "^1.63.0",

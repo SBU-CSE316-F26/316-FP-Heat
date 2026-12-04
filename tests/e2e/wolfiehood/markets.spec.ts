@@ -58,3 +58,35 @@ test('restores filtered pagination from the URL and clears unsubmitted input', a
     await page.goBack();
     await expect(page.getByText('Page 1 of 2 · 26 results')).toBeVisible();
 });
+
+test('sorts all five stock columns in both directions across pages and puts missing prices last', async ({ page }) => {
+    await page.goto('/markets?view=search');
+    const sort = page.getByRole('combobox', { name: 'Sort by' });
+    const mappings = { symbol: 'symbol', name: 'name', price: 'latestPrice', dayChange: 'dayChangePercent', volume: 'volume' } as const;
+    for (const name of Object.keys(mappings) as (keyof typeof mappings)[]) {
+        for (const order of ['asc', 'desc']) {
+            const value = name + ':' + order;
+            await sort.selectOption(value);
+            await expect(page.getByText('Page 1 of 2 · 30 results')).toBeVisible();
+            const first = await page.request.get(`/api/stocks?sort=${name}&order=${order}&page=1`);
+            const second = await page.request.get(`/api/stocks?sort=${name}&order=${order}&page=2`);
+            const items = [...(await first.json()).items, ...(await second.json()).items] as Record<string, string | number | null>[];
+            expect(items.length).toBe(30);
+            expect(new Set(items.map(item => item.id)).size).toBe(30);
+            const key = mappings[name];
+            const compared = [...items].sort((a, b) => {
+                const x = a[key], y = b[key];
+                if (x === null && y !== null) return 1;
+                if (y === null && x !== null) return -1;
+                const difference = typeof x === 'number' && typeof y === 'number'
+                    ? x - y : String(x).toLowerCase().localeCompare(String(y).toLowerCase());
+                return (order === 'asc' ? difference : -difference) || String(a.symbol).localeCompare(String(b.symbol));
+            });
+            expect(items.map(item => item.symbol)).toEqual(compared.map(item => item.symbol));
+            await expect(page.getByRole('row').nth(1).getByRole('link')).toHaveText(String(items[0].symbol));
+            if (items[0][key] !== null && ['price','dayChange','volume'].includes(name)) {
+                expect(items.at(-1)?.[key]).toBeNull();
+            }
+        }
+    }
+});

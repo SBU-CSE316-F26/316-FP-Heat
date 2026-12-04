@@ -3,9 +3,10 @@
 Wolfiehood is a CSE 316 stock research and simulated trading application. It
 uses React and TypeScript on the client, Express on Node.js, and PostgreSQL.
 
-The [Part 1 design](docs/design.pdf) and [OpenAPI contract](docs/openapi.yaml)
-are the feature references. The current app supports guest navigation,
-registration, login, logout and account settings.
+The [Final design](docs/design.pdf) and [OpenAPI contract](docs/openapi.yaml)
+describe the implementation. Guests can browse the market, public
+recommendations, comments, trending stocks and investors. Registered users
+can trade with simulated cash, draft and publish lists, and join discussions.
 
 ## Local development
 
@@ -44,12 +45,15 @@ tests. Its `seed` and `migrate` commands target the HW4 database.
 ## Market data
 
 1. Run `npm run data:universe -- /path/to/constituents.json`. Use current
-   S&P 500 and Dow 30 constituent snapshots with arrays named `sp500`
-   and `dow30`. Each entry has `symbol` and `name`, with optional
+   S&P 500 and Dow 30 constituent snapshots from the **Constituents** section of the index pages. Save them
+   as JSON with arrays named `sp500` and `dow30`. The index pages are
+   [S&P 500](https://www.spglobal.com/spdji/en/indices/equity/sp-500/) and
+   [Dow Jones Industrial Average](https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/). Each entry has `symbol` and `name`, with optional
    `exchange`, `sector` and `type` (`STOCK` or `ETF`). An optional
    `metadata` array can supply sectors for other Nasdaq symbols. The script
    merges these snapshots with the [Nasdaq Trader symbol directory](https://nasdaqtrader.com/Trader.aspx?id=SymbolDirDefs).
-   Pass a second path to use a saved Nasdaq file. Expect under a minute.
+   Pass a second path to use a saved Nasdaq file. Expect under a minute once
+   the constituent file is prepared.
 2. Get a Massive API key with access to U.S. equities grouped daily bars
    and set `MASSIVE_API_KEY` in `server/.env`. Run `npm run data:prices`
    to import a year of completed daily closes, or pass inclusive dates
@@ -63,3 +67,31 @@ tests. Its `seed` and `migrate` commands target the HW4 database.
    (`npm run data:fundamentals -- AAPL`). A full run typically takes 15–45
    minutes depending on the number of issuers and SEC response times.
    No SEC API key is required. [SEC EDGAR data APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+
+4. Run `npm run data:sample -- wolfiehood-2026 2026-12-04T00:00:00Z` against
+   a database with prices and no users. Use a current timestamp for recent
+   sample activity. The command creates 500 members, 2,000 lists, 20,000
+   comments, 50,000 fills and 10,000 likes. Each trade uses an existing
+   imported close. Expect roughly 30–90 seconds with the default bcrypt
+   cost, depending on the machine.
+5. Run `npm run data:reset -- wolfiehood-2026 2026-12-04T00:00:00Z` to
+   **erase all user activity in the configured Wolfiehood database** and
+   recreate the samples. It preserves securities, prices, fundamentals and
+   import checkpoints. Expect a similar runtime to generation.
+
+The same seed, anchor timestamp, imported snapshot and application version
+reproduce the logical rows. Password hashes have independent bcrypt salts.
+Without an explicit anchor, the generator uses the current time. If the
+sample commands report that a complete ledger is impossible, import a
+broader price snapshot with affordable securities.
+
+| Sample login | Password |
+| --- | --- |
+| joe@shmo.com | `12345678` |
+| jane@doe.com | `abcdefgh` |
+| sample-investor-3@example.test | `wolfiehood-demo-123` |
+
+Open **Markets** to inspect imported closes or **Portfolio** to trade after
+logging in. The app uses the last imported close for each fill and never
+contacts a data provider during an app request. Setting a nondefault Express
+port also requires setting Vite’s `API_URL` to that port.
