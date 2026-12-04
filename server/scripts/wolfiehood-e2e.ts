@@ -1,7 +1,7 @@
 import express from 'express';
 import pg from 'pg';
 import { connectDatabase, withTransaction } from '../src/db';
-import { hashPassword } from '../src/auth/passwords';
+import { generateSample } from '../src/wolfiehood/data/sampleData';
 import { createWolfiehoodApp } from '../src/wolfiehood/app';
 import { migrateWolfiehood } from '../src/wolfiehood/migrate';
 
@@ -23,15 +23,7 @@ async function initialize() {
     }
     connectDatabase(cluster + '/wolfiehood_test');
     await migrateWolfiehood();
-}
-
-const server = express();
-server.post('/test/reset', async (_req, res) => {
-    initialized ??= initialize();
-    await initialized;
-    const fixturePassword = await hashPassword('market-analyst-456');
     await withTransaction(async client => {
-        await client.query('TRUNCATE users, stocks, price_import_days RESTART IDENTITY CASCADE');
         // These invented candles are installed only in the isolated test database.
         await client.query(`INSERT INTO stocks (symbol,name,exchange,sector,type,is_sp500,is_dow30,is_nasdaq) VALUES
             ('AAPL','Apple','NASDAQ','Technology','STOCK',true,true,true),
@@ -49,13 +41,15 @@ server.post('/test/reset', async (_req, res) => {
             WHERE symbol <> 'NOP'`);
         await client.query(`INSERT INTO stock_fundamentals (stock_id, fiscal_end, revenue, net_income, eps, assets, liabilities, equity, shares_outstanding)
             SELECT id, '2025-12-31', 10000, 1000, 5, 20000, 7000, 13000, 1000 FROM stocks WHERE symbol='AAPL'`);
-        await client.query('INSERT INTO users (email,username,password_hash) VALUES ($1,$2,$3)',
-            ['analyst@example.test', 'Market Analyst', fixturePassword]);
-        await client.query(`INSERT INTO lists (owner_id, description, published_at) VALUES
-            (1,'Public technology picks','2026-11-28T14:00:00Z'), (1,'Private investment notes',NULL)`);
-        await client.query(`INSERT INTO list_items (list_id,stock_id,rating,target_price,position)
-            SELECT 1,id,'BUY',120,0 FROM stocks WHERE symbol='AAPL'`);
     });
+}
+
+const server = express();
+server.post('/test/reset', async (_req, res) => {
+    initialized ??= initialize();
+    await initialized;
+    await generateSample({ seed: 'wolfiehood-browser', anchor: new Date('2026-12-04T00:00:00Z'),
+        reset: true, profile: 'browser' });
     res.sendStatus(204);
 });
 server.get('/test/ready', (_req, res) => res.sendStatus(204));

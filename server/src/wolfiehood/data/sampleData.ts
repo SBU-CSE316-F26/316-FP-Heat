@@ -247,8 +247,36 @@ async function bulk(client: PoolClient, sql: string, rows: readonly object[]) {
     }
 }
 
-export async function generateSample(options: { seed: string; anchor: Date; reset?: boolean }) {
-    const { seed, anchor, reset } = options;
+async function fullSample(calendar: CloseRow[][], random: () => number, anchor: number) {
+    const users = await userRows(anchor, random);
+    const ledger = simulate(users, calendar, random, anchor);
+    const { lists, items } = recommendations(anchor, calendar.at(-1)!, users, random);
+    return { users, ledger, lists, items, ...activity(anchor, calendar.at(-1)!, lists, users, random) };
+}
+
+// A small profile exercises the same reset and persistence path in every browser test.
+// Production data commands always use the default full profile.
+async function browserSample(client: PoolClient, anchor: number) {
+    const { rows: [apple] } = await client.query<{ id: number }>("SELECT id FROM stocks WHERE symbol=$1", ['AAPL']);
+    if (!apple) throw new Error('The browser profile requires the isolated AAPL market fixture.');
+    const at = iso(anchor - 6 * dayMs + 14 * 3600000);
+    const users: UserRow[] = [{ id: 1, email: 'analyst@example.test', username: 'Market Analyst',
+        password_hash: await hashPassword('market-analyst-456'), share_portfolio: true,
+        cash: decimal(initialCash, 8), created_at: iso(anchor - 30 * dayMs) }];
+    const lists: ListSeed[] = [
+        { id: 1, owner_id: 1, description: 'Public technology picks', published_at: at, created_at: at },
+        { id: 2, owner_id: 1, description: 'Private investment notes', published_at: null, created_at: at }
+    ];
+    const items: ItemSeed[] = [{ list_id: 1, stock_id: apple.id, rating: 'BUY', target_price: '120', position: 0 }];
+    return { users, lists, items, ledger: { trades: [] as LedgerTrade[], positions: [] as PositionRow[] },
+        comments: [] as CommentSeed[], listLikes: [], commentLikes: [] };
+}
+
+export async function generateSample(options: { seed: string; anchor: Date; reset?: boolean; profile?: 'full' | 'browser' }) {
+    const { seed, anchor, reset, profile = 'full' } = options;
+    if (profile === 'browser' && process.env.NODE_ENV !== 'test') {
+        throw new Error('The browser sample profile is restricted to test environments.');
+    }
     if (!seed || !Number.isFinite(anchor.getTime())) throw new Error('Provide a seed and a valid anchor timestamp.');
     return withTransaction(async client => {
         await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
@@ -260,10 +288,8 @@ export async function generateSample(options: { seed: string; anchor: Date; rese
         const calendar = await marketCalendar(client, anchor);
         const random = randomFrom(seed);
         const time = anchor.getTime();
-        const users = await userRows(time, random);
-        const ledger = simulate(users, calendar, random, time);
-        const { lists, items } = recommendations(time, calendar.at(-1)!, users, random);
-        const { comments, listLikes, commentLikes } = activity(time, calendar.at(-1)!, lists, users, random);
+        const data = profile === 'browser' ? await browserSample(client, time) : await fullSample(calendar, random, time);
+        const { users, ledger, lists, items, comments, listLikes, commentLikes } = data;
         if (reset) await client.query('TRUNCATE users RESTART IDENTITY CASCADE');
 
         await bulk(client, `INSERT INTO users (id,email,username,password_hash,share_portfolio,cash,created_at)
@@ -285,10 +311,11 @@ export async function generateSample(options: { seed: string; anchor: Date; rese
             SELECT * FROM jsonb_to_recordset($1::jsonb) AS l(target_id int,user_id int)`, listLikes);
         await bulk(client, `INSERT INTO comment_likes (comment_id,user_id)
             SELECT * FROM jsonb_to_recordset($1::jsonb) AS l(target_id int,user_id int)`, commentLikes);
-        for (const [table, last] of [['users', users.length], ['lists', lists.length], ['comments', comments.length]]) {
-            await client.query("SELECT setval(pg_get_serial_sequence($1,'id'),$2,true)", [table, last]);
+        for (const [table, last] of [['users', users.length], ['lists', lists.length], ['comments', comments.length]] as const) {
+            await client.query("SELECT setval(pg_get_serial_sequence($1,'id'),$2,$3)", [table, Math.max(last, 1), last > 0]);
         }
         return { seed, anchor: anchor.toISOString(), marketFrom: calendar[0][0].trading_date,
-            marketThrough: calendar.at(-1)![0].trading_date, ...sampleSize };
+            marketThrough: calendar.at(-1)![0].trading_date, users: users.length, lists: lists.length,
+            comments: comments.length, trades: ledger.trades.length, likes: listLikes.length + commentLikes.length };
     });
 }

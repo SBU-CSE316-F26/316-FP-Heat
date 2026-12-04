@@ -35,7 +35,11 @@ Run `npm run typecheck`, `npm test`, and `npm run test:e2e` from the repository
 root. The browser suite uses installed Chrome and includes a Wolfiehood
 navigation project. Run `npm run test:e2e -- --project=wolfiehood` to select
 that project. The inherited HW4 suites start their own temporary PostgreSQL
-instances.
+instances. Before every Wolfiehood scenario, the reset endpoint calls the same
+`generateSample` transaction, cleanup and row writer used by `data:reset`.
+A test-only small profile provides one known analyst and two lists; the CLI
+always generates the full profile. Synthetic market fixtures are installed
+once and survive user-data resets. Browser requests to external origins are blocked.
 If its PostgreSQL port 54100 is in use, run
 `E2E_DATABASE_PORT=54103 npm run test:e2e` with a free port.
 

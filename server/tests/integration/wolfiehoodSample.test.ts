@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { query } from '../../src/db';
 import { createWolfiehoodApp } from '../../src/wolfiehood/app';
@@ -29,7 +29,8 @@ async function digest() {
             md5(concat_ws('|',
                 (SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM stocks s),
                 (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.stock_id,p.trading_date) FROM stock_prices p),
-                (SELECT jsonb_agg(to_jsonb(f) ORDER BY f.stock_id,f.fiscal_end) FROM stock_fundamentals f))) AS market`
+                (SELECT jsonb_agg(to_jsonb(f) ORDER BY f.stock_id,f.fiscal_end) FROM stock_fundamentals f),
+                (SELECT jsonb_agg(to_jsonb(d) ORDER BY d.trading_date) FROM price_import_days d))) AS market`
     );
     return row;
 }
@@ -103,3 +104,42 @@ it('replays full sample ledgers, keeps market data intact and reproduces rows wi
     expect(third.market).toBe(originalMarket);
     expect(third.sample).not.toBe(first.sample);
 }, 120000);
+
+it('uses the same reset writer for browser fixtures and preserves all imported market data', async () => {
+    const anchor = new Date('2026-12-04T00:00:00Z');
+    await query("INSERT INTO stocks(symbol,name,type) VALUES ('AAPL','Apple','STOCK')");
+    await query(`INSERT INTO stock_prices(stock_id,trading_date,open,high,low,close,volume)
+        SELECT id,'2026-11-27',110,111,109,110,10000 FROM stocks WHERE symbol='AAPL'`);
+    await query("INSERT INTO price_import_days VALUES ('2026-11-27',1)");
+    const before = (await digest()).market;
+    const options = { seed: 'wolfiehood-browser', anchor, reset: true, profile: 'browser' as const };
+    const expected = { users: 1, lists: 2, comments: 0, trades: 0, likes: 0 };
+    expect(await generateSample(options)).toMatchObject(expected);
+    expect((await query(countData))[0]).toEqual(expected);
+    const clean = await digest();
+    expect(clean.market).toBe(before);
+
+    const api = request(createWolfiehoodApp());
+    const login = await api.post('/api/auth/login').send({ email: 'analyst@example.test', password: 'market-analyst-456' });
+    expect(login.status).toBe(200);
+    await query("UPDATE users SET username='Changed',cash=500 WHERE id=1");
+    await query("INSERT INTO comments(author_id,list_id,body) VALUES (1,1,'Discard this comment')");
+    await query('INSERT INTO list_likes(list_id,user_id) VALUES (1,1)');
+    await query('INSERT INTO comment_likes(comment_id,user_id) SELECT id,1 FROM comments');
+    await query("INSERT INTO lists(owner_id,description) VALUES (1,'Discard this draft')");
+    expect(await generateSample(options)).toMatchObject(expected);
+    expect(await digest()).toEqual(clean);
+    // Empty tables must restart at 1 as well, rather than skipping an identity.
+    const [comment] = await query<{ id: number }>("INSERT INTO comments(author_id,list_id,body) VALUES (1,1,'Fresh') RETURNING id");
+    expect(comment.id).toBe(1);
+});
+
+it('rejects the small browser sample profile outside test environments', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+        await expect(generateSample({ seed: 'browser', anchor: new Date(), reset: true, profile: 'browser' }))
+            .rejects.toThrow('restricted to test environments');
+    } finally {
+        vi.unstubAllEnvs();
+    }
+});
