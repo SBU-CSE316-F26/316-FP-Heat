@@ -64,3 +64,27 @@ test('finds investors and keeps private portfolio details out of other sessions'
         await visitor.close();
     }
 });
+
+test('counts every published rating in stock research while trending uses the latest per author', async ({ page }) => {
+    await signIn(page.request, 'Rating History');
+    for (const [rating, targetPrice] of [['BUY', 120], ['HOLD', 140]] as const) {
+        const response = await page.request.post('/api/lists', { data: {
+            items: [{ stockId: 2, rating, targetPrice, position: 0 }]
+        } });
+        const { id } = await response.json();
+        expect((await page.request.post(`/api/lists/${id}/publish`)).status()).toBe(200);
+    }
+    await page.request.post('/api/lists', { data: {
+        items: [{ stockId: 2, rating: 'STRONG_SELL', targetPrice: 1, position: 0 }]
+    } });
+    const stock = await (await page.request.get('/api/stocks/2')).json();
+    expect(stock.ratingSummary).toMatchObject({ buy: 1, hold: 1, strongSell: 0, averageTargetPrice: 130 });
+    const trending = await (await page.request.get('/api/trending')).json();
+    expect(trending.items.find((item: { stock: { id: number } }) => item.stock.id === 2))
+        .toMatchObject({ score: 0, investorCount: 1, bullishCount: 0, bearishCount: 0 });
+    await page.goto('/stocks/MSFT');
+    const ratings = page.getByRole('heading', { name: 'Investor Ratings' }).locator('..');
+    await expect(ratings.getByText('Buy', { exact: true }).locator('..')).toContainText('1');
+    await expect(ratings.getByText('Hold', { exact: true }).locator('..')).toContainText('1');
+    await expect(ratings.getByText('$130.00')).toBeVisible();
+});

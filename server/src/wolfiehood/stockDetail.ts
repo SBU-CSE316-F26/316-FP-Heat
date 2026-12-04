@@ -61,7 +61,8 @@ async function readStock(identifier: string | number): Promise<StockDetail> {
                    count(*) FILTER (WHERE rating='SELL')::int AS sell,
                    count(*) FILTER (WHERE rating='STRONG_SELL')::int AS strong_sell,
                    avg(target_price) AS average
-            FROM published_opinions WHERE stock_id=$1`, [row.id]);
+            FROM list_items i JOIN lists l ON l.id=i.list_id
+            WHERE i.stock_id=$1 AND l.published_at IS NOT NULL`, [row.id]);
         const eps = numeric(annual?.eps);
         const shares = numeric(annual?.shares_outstanding);
         const current = quote(row);

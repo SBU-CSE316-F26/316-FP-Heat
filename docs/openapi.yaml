@@ -1490,6 +1490,7 @@ components:
                 type: number
                 nullable: true
           ratingSummary:
+            description: Counts and average target from every published list item for the stock.
             type: object
             properties:
               strongBuy:
