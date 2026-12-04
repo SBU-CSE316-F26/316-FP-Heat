@@ -64,8 +64,11 @@ tests. Its `seed` and `migrate` commands target the HW4 database.
 3. Set `SEC_USER_AGENT` to a descriptive name and email address (for example,
    `Wolfiehood Markets analyst@example.com`) in `server/.env`, then run
    `npm run data:fundamentals`. A single-symbol refresh takes seconds
-   (`npm run data:fundamentals -- AAPL`). A full run typically takes 15–45
-   minutes depending on the number of issuers and SEC response times.
+   (`npm run data:fundamentals -- AAPL`). The importer requests annual duration frames and four quarter-end instant
+   frames per year, across the current calendar year and the two preceding years. This includes
+   already-reported non-calendar fiscal years; future period ends are excluded. Requests
+   are shared across issuers and alternate revenue/EPS concepts fill missing
+   values. Allow about 1–5 minutes depending on SEC response times and retries.
    No SEC API key is required. [SEC EDGAR data APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
 4. Run `npm run data:sample -- wolfiehood-2026 2026-12-04T00:00:00Z` against
