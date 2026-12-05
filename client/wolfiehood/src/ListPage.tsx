@@ -102,8 +102,8 @@ export default function ListPage() {
                 </tr>)}</tbody>
             </table></div> : <p>No stock recommendations yet.</p>}
         </section>}
-        {list && <CommentsSection type="lists" id={list.id} key={list.id} onChanged={result.refresh} />}
-        {list?.canEdit && (editId === list.id || location.state?.edit) && <ListEditor key={list.id} list={list}
+        {list && <CommentsSection type="lists" id={list.id} key={`comments:${list.id}`} onChanged={result.refresh} />}
+        {list?.canEdit && (editId === list.id || location.state?.edit) && <ListEditor key={`editor:${list.id}`} list={list}
             close={closeEditor} saved={value => { result.replace(value); closeEditor(); }} />}
         {deleting && <Dialog title="Delete List" close={() => { if (!pending) setDeleting(false); }}>
             <p>This permanently deletes the list and its comments and likes.</p>

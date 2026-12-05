@@ -93,3 +93,35 @@ test('reopens the saved draft without waiting for a delayed list refresh', async
         release();
     }
 });
+
+test('keeps comment and editor identities distinct when reopening and switching drafts', async ({ page }) => {
+    const keyWarnings: string[] = [];
+    page.on('console', message => {
+        if (message.type() === 'error' && /same key|unique.*key/i.test(message.text())) keyWarnings.push(message.text());
+    });
+    await signIn(page.request, 'Editor Identity');
+    await page.goto('/lists');
+    await page.getByRole('button', { name: 'Create List' }).click();
+    const editor = page.getByRole('dialog', { name: 'Edit List' });
+    await expect(editor).toBeVisible();
+    const firstId = new URL(page.url()).pathname.split('/').at(-1)!;
+    await editor.getByLabel('Description').fill('First draft');
+    await add(editor, 'AAPL');
+    await editor.getByLabel('Target price for AAPL').fill('175');
+    await editor.getByRole('button', { name: 'Save Draft' }).click();
+    await expect(editor).toBeHidden();
+    await page.getByRole('button', { name: 'Edit Draft' }).click();
+    await expect(editor.getByLabel('Target price for AAPL')).toHaveValue('175');
+    await editor.getByRole('button', { name: 'Cancel' }).click();
+    const second = await (await page.request.post('/api/lists', { data: { description: 'Second draft' } })).json();
+    await page.goto(`/lists/${second.id}`);
+    await page.getByRole('button', { name: 'Edit Draft' }).click();
+    await expect(editor.getByLabel('Description')).toHaveValue('Second draft');
+    await expect(editor.locator('legend')).toHaveCount(0);
+    await editor.getByRole('button', { name: 'Cancel' }).click();
+    await page.goto(`/lists/${firstId}`);
+    await page.getByRole('button', { name: 'Edit Draft' }).click();
+    await expect(editor.getByLabel('Description')).toHaveValue('First draft');
+    await expect(editor.getByLabel('Target price for AAPL')).toHaveValue('175');
+    expect(keyWarnings, 'React keys must be unique across sibling comment/editor components').toEqual([]);
+});

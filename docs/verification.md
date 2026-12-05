@@ -48,4 +48,15 @@ year labels but no exact period-end dates, so those dates must not be invented.
 Provider prices and credentials remain outside the repository.
 
 The independent duplicate-key issue in the list detail/editor is tracked separately
-from these five commits.
+from these five commits; see the commit 22 verification below.
+
+## Independent duplicate-key fix (commit 22)
+
+`ListPage` rendered `CommentsSection` and `ListEditor` as siblings with the same
+numeric list ID as their key. Keys now include the component role as well as the
+list ID, preserving remounts on list changes without sibling collisions.
+The new editor regression failed on the original code with captured duplicate-key
+console errors, then passed after the fix. It exercises save/reopen and switching
+between two drafts, checks saved field state, and fails on any duplicate-key warning.
+The fixed run passed all 32 Wolfiehood browser scenarios with no duplicate-key
+warnings, plus typechecking, 165 server tests and 313 client tests.
