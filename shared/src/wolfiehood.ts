@@ -70,6 +70,10 @@ export interface MarketOverview {
 
 export interface Fundamentals {
     fiscalYear: number;
+    currency: string;
+    fiscalEnd: string;
+    periodStart: string | null;
+    filedAt: string | null;
     revenue: number | null;
     netIncome: number | null;
     eps: number | null;

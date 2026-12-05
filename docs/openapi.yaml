@@ -1471,6 +1471,20 @@ components:
             properties:
               fiscalYear:
                 type: integer
+              currency:
+                type: string
+                description: ISO reporting currency; values are not converted to USD.
+              fiscalEnd:
+                type: string
+                format: date
+              periodStart:
+                type: string
+                format: date
+                nullable: true
+              filedAt:
+                type: string
+                format: date
+                nullable: true
               revenue:
                 type: number
                 nullable: true

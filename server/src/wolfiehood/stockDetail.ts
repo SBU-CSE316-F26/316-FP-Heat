@@ -21,6 +21,9 @@ interface StockRow extends QuoteRow {
 
 interface AnnualRow {
     fiscal_end: string;
+    currency: string;
+    period_start: string | null;
+    filed_at: string | null;
     revenue: string | null;
     net_income: string | null;
     eps: string | null;
@@ -76,11 +79,12 @@ async function readStock(identifier: string | number): Promise<StockDetail> {
                 open: numeric(row.open), dayHigh: numeric(row.high), dayLow: numeric(row.low),
                 week52High: numeric(stats.high), week52Low: numeric(stats.low), averageVolume: numeric(stats.volume),
                 marketCap: shares !== null && current.latestPrice !== null ? shares * current.latestPrice : null,
-                peRatio: eps !== null && eps > 0 && current.latestPrice !== null ? current.latestPrice / eps : null
+                peRatio: annual?.currency === 'USD' && eps !== null && eps > 0 && current.latestPrice !== null ? current.latestPrice / eps : null
             },
             returns: { '1D': current.dayChangePercent, ...Object.fromEntries(history.map(value => [value.label, numeric(value.change)])) },
             fundamentals: annual ? {
-                fiscalYear: Number(annual.fiscal_end.slice(0, 4)), revenue: numeric(annual.revenue),
+                fiscalYear: Number(annual.fiscal_end.slice(0, 4)), currency: annual.currency,
+                fiscalEnd: annual.fiscal_end, periodStart: annual.period_start, filedAt: annual.filed_at, revenue: numeric(annual.revenue),
                 netIncome: numeric(annual.net_income), eps, assets: numeric(annual.assets),
                 liabilities: numeric(annual.liabilities), equity: numeric(annual.equity)
             } : null,

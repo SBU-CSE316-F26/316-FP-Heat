@@ -1,8 +1,10 @@
 const moneyFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const numberFormatter = new Intl.NumberFormat('en-US');
 
-export function money(value: number | null | undefined) {
-    return value == null ? '—' : moneyFormatter.format(value);
+export function money(value: number | null | undefined, currency = 'USD') {
+    if (value == null) return '—';
+    if (currency === 'USD') return moneyFormatter.format(value);
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'code' }).format(value);
 }
 
 export function number(value: number | null | undefined) {

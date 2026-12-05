@@ -29,7 +29,10 @@ try {
             through: second ?? end.toISOString().slice(0, 10), key
         }));
     } else if (command === 'fundamentals') {
-        console.log(await importFundamentals(process.env.SEC_USER_AGENT ?? '', first));
+        const cutoff = second ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(second) ? second + 'T23:59:59.999Z' : second) : undefined;
+        const symbols = first?.toLowerCase() === 'all' ? undefined : first?.split(',').map(symbol => symbol.trim());
+        console.log(await importFundamentals(process.env.SEC_USER_AGENT ?? '', symbols,
+            fetch, undefined, { asOf: cutoff, filingsOnly: third === '--filings-only' }));
     } else if (command === 'sample' || command === 'reset') {
         const start = Date.now();
         if (command === 'reset' && process.env.NODE_ENV === 'production') throw new Error('Sample reset is for development.');

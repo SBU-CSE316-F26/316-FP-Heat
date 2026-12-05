@@ -65,12 +65,17 @@ export default function StockPage() {
             </section>
             <section className="panel">
                 <h2>Annual Fundamentals</h2>
-                {data.fundamentals ? <Figures wide values={[
-                    ['Fiscal year', String(data.fundamentals.fiscalYear)], ['Revenue', money(data.fundamentals.revenue)],
-                    ['Net income', money(data.fundamentals.netIncome)], ['EPS', money(data.fundamentals.eps)],
-                    ['Assets', money(data.fundamentals.assets)], ['Liabilities', money(data.fundamentals.liabilities)],
-                    ['Equity', money(data.fundamentals.equity)]
-                ]} /> : <p>No annual fundamentals available.</p>}
+                {data.fundamentals ? <>
+                    <p>Reporting currency: {data.fundamentals.currency} · Period ending {data.fundamentals.fiscalEnd}</p>
+                    {data.fundamentals.periodStart && <p>Period beginning {data.fundamentals.periodStart}</p>}
+                    <Figures wide values={[
+                    ['Fiscal year', String(data.fundamentals.fiscalYear)], ['Revenue', money(data.fundamentals.revenue, data.fundamentals.currency)],
+                    ['Net income', money(data.fundamentals.netIncome, data.fundamentals.currency)], ['EPS', money(data.fundamentals.eps, data.fundamentals.currency)],
+                    ['Assets', money(data.fundamentals.assets, data.fundamentals.currency)], ['Liabilities', money(data.fundamentals.liabilities, data.fundamentals.currency)],
+                    ['Equity', money(data.fundamentals.equity, data.fundamentals.currency)]
+                ]} />
+                    {data.fundamentals.currency !== 'USD' && <p>P/E is unavailable because the report and stock quote use different currencies.</p>}
+                </> : <p>No annual fundamentals available.</p>}
             </section>
             <section className="panel">
                 <h2>Investor Ratings</h2>

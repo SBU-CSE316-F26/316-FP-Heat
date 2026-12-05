@@ -55,3 +55,20 @@ test('explains missing history, fundamentals and stocks', async ({ page }) => {
     await page.goto('/stocks/ZZZZZ');
     await expect(page.getByRole('alert')).toHaveText('Stock not found.');
 });
+
+test('shows the reporting currency and short fiscal period without labeling foreign values as dollars', async ({ page }) => {
+    await page.route('**/api/stocks/by-symbol/AAPL', async route => {
+        const response = await route.fetch();
+        const data = await response.json();
+        data.fundamentals = { ...data.fundamentals, currency: 'EUR', fiscalEnd: '2025-12-31', periodStart: '2025-10-22', filedAt: '2026-03-20' };
+        data.statistics.peRatio = null;
+        await route.fulfill({ response, json: data });
+    });
+    await page.goto('/stocks/AAPL');
+    const annual = page.getByRole('heading', { name: 'Annual Fundamentals' }).locator('..');
+    await expect(annual).toContainText('Reporting currency: EUR');
+    await expect(annual).toContainText('Period beginning 2025-10-22');
+    await expect(annual).toContainText(/EUR\s+10,000\.00/);
+    await expect(annual).not.toContainText('$10,000.00');
+    await expect(annual).toContainText('report and stock quote use different currencies');
+});
