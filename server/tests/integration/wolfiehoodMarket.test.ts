@@ -23,6 +23,7 @@ it('merges universe members and resumes grouped prices using committed dates onl
         .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'Retry-After': '15' } }))
         .mockResolvedValueOnce(Response.json({ status: 'OK', results: [
             { T: 'ABC', o: 10, h: 12, l: 9, c: 11, v: 100 },
+            { T: 'ABc', o: 20, h: 22, l: 19, c: 21, v: 200 },
             { T: 'ETF', o: 10, h: 12, l: 9, c: 11, v: 100 },
             { T: 'OUTSIDE', o: 8, h: 9, l: 7, c: 8, v: 100 }
         ] }))

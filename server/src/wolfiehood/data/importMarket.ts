@@ -189,7 +189,8 @@ export async function importPrices(options: {
         const selected: { stock_id: number; o: number; h: number; l: number; c: number; v: number }[] = [];
         for (const bar of body.results ?? []) {
             if (typeof bar?.T !== 'string') throw new Error(`Invalid ticker for ${day}.`);
-            const id = bySymbol.get(stockSymbol(bar.T));
+            // Massive tickers are case-sensitive: BCPC and BCpC are different securities.
+            const id = bySymbol.get(bar.T);
             if (id === undefined) continue;
             if (![bar.o, bar.h, bar.l, bar.c, bar.v].every(Number.isFinite) || bar.l <= 0 || bar.l > Math.min(bar.o, bar.c)
                 || bar.h < Math.max(bar.o, bar.c) || bar.v < 0 || !Number.isSafeInteger(Math.round(bar.v))) {
