@@ -75,6 +75,8 @@ test('sorts all five stock columns in both directions across pages and puts miss
             expect(new Set(items.map(item => item.id)).size).toBe(30);
             const key = mappings[name];
             const compared = [...items].sort((a, b) => {
+                const unquoted = Number(a.latestPrice === null) - Number(b.latestPrice === null);
+                if (unquoted) return unquoted;
                 const x = a[key], y = b[key];
                 if (x === null && y !== null) return 1;
                 if (y === null && x !== null) return -1;
@@ -84,9 +86,7 @@ test('sorts all five stock columns in both directions across pages and puts miss
             });
             expect(items.map(item => item.symbol)).toEqual(compared.map(item => item.symbol));
             await expect(page.getByRole('row').nth(1).getByRole('link')).toHaveText(String(items[0].symbol));
-            if (items[0][key] !== null && ['price','dayChange','volume'].includes(name)) {
-                expect(items.at(-1)?.[key]).toBeNull();
-            }
+            expect(items.at(-1)).toMatchObject({ symbol: 'NOP', latestPrice: null });
         }
     }
 });

@@ -67,7 +67,7 @@ router.get('/stocks', async (req, res) => {
         await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
         const { rows: [count] } = await client.query<{ total: number }>(`SELECT count(*)::int AS total ${clauses}`, values);
         const { rows } = await client.query<QuoteRow>(`SELECT * ${clauses}
-            ORDER BY ${matchPriority}${sortColumn} ${order} NULLS LAST, symbol ASC LIMIT $6 OFFSET $7`, [...values, pageSize, offset]);
+            ORDER BY ${matchPriority}(latest_price IS NULL), ${sortColumn} ${order} NULLS LAST, symbol ASC LIMIT $6 OFFSET $7`, [...values, pageSize, offset]);
         return { items: rows.map(quote), page, pageSize, total: count.total };
     });
     res.json(result);

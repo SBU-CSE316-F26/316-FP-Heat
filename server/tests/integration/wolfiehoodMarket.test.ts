@@ -23,6 +23,7 @@ it('merges universe members and resumes grouped prices using committed dates onl
         .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'Retry-After': '15' } }))
         .mockResolvedValueOnce(Response.json({ status: 'OK', results: [
             { T: 'ABC', o: 10, h: 12, l: 9, c: 11, v: 100 },
+            { T: 'ETF', o: 10, h: 12, l: 9, c: 11, v: 100 },
             { T: 'OUTSIDE', o: 8, h: 9, l: 7, c: 8, v: 100 }
         ] }))
         .mockResolvedValueOnce(new Response('', { status: 403 }))
@@ -41,6 +42,14 @@ it('merges universe members and resumes grouped prices using committed dates onl
     const result = await api.get('/api/stocks?index=DOW30&sort=price&order=asc');
     expect(result.status).toBe(200);
     expect(result.body.items).toMatchObject([{ symbol: 'ABC', latestPrice: 11 }, { symbol: 'DOW', latestPrice: null }]);
+    for (const sort of ['symbol', 'name']) {
+        for (const order of ['asc', 'desc']) {
+            const sorted = await api.get('/api/stocks').query({ sort, order });
+            const quoted = order === 'asc' ? ['ABC', 'ETF'] : ['ETF', 'ABC'];
+            expect(sorted.status).toBe(200);
+            expect(sorted.body.items.map((item: { symbol: string }) => item.symbol)).toEqual([...quoted, 'DOW']);
+        }
+    }
     expect((await api.get('/api/stocks?sort=bogus')).status).toBe(400);
 });
 
