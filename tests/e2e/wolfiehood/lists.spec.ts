@@ -1,4 +1,4 @@
-import { expect, signIn, test } from './fixtures';
+import { expect, seedWolfiehood, signIn, test } from './fixtures';
 
 test('guests find published recommendations and cannot see private drafts', async ({ page }) => {
     await page.goto('/lists');
@@ -44,30 +44,65 @@ test('copies a published list into a private draft and deletes only an owned lis
 });
 
 test('sorts and pages recommendation lists by metrics and restores the signed-in default on Clear', async ({ page }) => {
-    await signIn(page.request, 'Metrics Author');
-    const create = await page.request.post('/api/lists', { data: { description: 'One recommendation',
-        items: [{ stockId: 2, rating: 'BUY', position: 0 }] } });
-    const { id } = await create.json();
-    await page.request.post(`/api/lists/${id}/publish`);
-    await page.request.put(`/api/lists/${id}/like`);
-    await page.request.post(`/api/lists/${id}/comments`, { data: { body: 'A counted comment' } });
+    async function publish(description: string, stockIds: number[]) {
+        const created = await page.request.post('/api/lists', { data: { description,
+            items: stockIds.map((stockId, position) => ({ stockId, rating: 'BUY', position })) } });
+        expect(created.status()).toBe(201);
+        const { id } = await created.json() as { id: number };
+        expect((await page.request.post(`/api/lists/${id}/publish`)).status()).toBe(200);
+        return id;
+    }
+    const market = 1;
+    await signIn(page.request, 'Zulu Metrics');
+    const zulu = await publish('Zulu recommendation', [1, 2, 3]);
+    await signIn(page.request, 'Alpha Metrics');
+    const alpha = await publish('Alpha recommendation', [1, 2]);
+    expect((await page.request.put(`/api/lists/${market}/like`)).ok()).toBe(true);
+    expect((await page.request.put(`/api/lists/${alpha}/like`)).ok()).toBe(true);
+    for (const id of [market, zulu, market]) {
+        expect((await page.request.post(`/api/lists/${id}/comments`, { data: { body: 'A counted comment' } })).status()).toBe(201);
+    }
+    await seedWolfiehood(`UPDATE lists SET published_at = CASE id
+        WHEN $1 THEN '2026-11-28'::timestamptz WHEN $2 THEN '2026-11-29'::timestamptz ELSE '2026-11-30'::timestamptz END
+        WHERE id IN ($1,$2,$3)`, [market, zulu, alpha]);
+    await seedWolfiehood('INSERT INTO list_likes (list_id, user_id) SELECT $1, id FROM users WHERE username=$2',
+        [alpha, 'Zulu Metrics']);
 
+    // Use the real API with a smaller page size so the browser's Next button crosses a sort boundary.
+    await page.route('**/api/lists?*', route => {
+        const url = new URL(route.request().url());
+        url.searchParams.set('pageSize', '2');
+        return route.continue({ url: url.toString() });
+    });
     await page.goto('/lists?published=true');
     const sort = page.getByRole('combobox', { name: 'Sort by' });
-    for (const key of ['likes', 'comments', 'owner', 'date', 'stockCount']) {
-        for (const order of ['asc', 'desc']) {
-            await sort.selectOption(`${key}:${order}`);
-            const first = await page.request.get(`/api/lists?published=true&sort=${key}&order=${order}&pageSize=1&page=1`);
-            const second = await page.request.get(`/api/lists?published=true&sort=${key}&order=${order}&pageSize=1&page=2`);
-            const { items: [a], total } = await first.json();
-            const { items: [b] } = await second.json();
-            expect(total).toBe(2);
-            expect(a.id).not.toBe(b.id);
-            if (key === 'likes' || key === 'comments') expect(order === 'desc' ? a.id : b.id).toBe(id);
-            await expect(page.locator('.list-card').first()).toContainText(a.description);
+    const cards = page.locator('.list-card');
+    const next = page.getByRole('button', { name: 'Next' });
+    const ascending = {
+        likes: [zulu, market, alpha],
+        comments: [alpha, zulu, market],
+        owner: [alpha, market, zulu],
+        date: [market, zulu, alpha],
+        stockCount: [market, alpha, zulu]
+    };
+    for (const [key, ids] of Object.entries(ascending)) {
+        for (const direction of ['asc', 'desc']) {
+            await test.step(`${key}:${direction}`, async () => {
+                const order = direction === 'asc' ? ids : [...ids].reverse();
+                await sort.selectOption(`${key}:${direction}`);
+                await expect(page.getByText('Page 1 of 2 · 3 results')).toBeVisible();
+                await expect(cards).toHaveCount(2);
+                await expect(cards.nth(0).getByRole('heading').getByRole('link')).toHaveAttribute('href', `/lists/${order[0]}`);
+                await expect(cards.nth(1).getByRole('heading').getByRole('link')).toHaveAttribute('href', `/lists/${order[1]}`);
+                await next.click();
+                await expect(page.getByText('Page 2 of 2 · 3 results')).toBeVisible();
+                await expect(cards).toHaveCount(1);
+                await expect(cards.getByRole('heading').getByRole('link')).toHaveAttribute('href', `/lists/${order[2]}`);
+                await expect(next).toBeDisabled();
+            });
         }
     }
     await page.getByRole('button', { name: 'Clear' }).click();
-    await expect(page.locator('.list-card')).toHaveCount(1);
-    await expect(page.locator('.list-card').first()).toContainText('One recommendation');
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText('Alpha recommendation');
 });

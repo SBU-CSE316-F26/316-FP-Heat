@@ -34,11 +34,21 @@ async function initialize() {
             SELECT 'T' || to_char(i, 'FM00'), 'Test Security ' || i, 'NASDAQ', 'Technology', 'STOCK', true
             FROM generate_series(1,26) i ORDER BY i`);
         await client.query(`INSERT INTO stock_prices (stock_id,trading_date,open,high,low,close,volume)
-            SELECT id, d::date, px, px + 1, px - 1, px, id * 1000
+            SELECT id, d::date, px - 0.5, px + 1, px - 1, px, id * 1000
             FROM stocks CROSS JOIN (VALUES ('2026-11-25'),('2026-11-27')) AS dates(d)
             CROSS JOIN LATERAL (SELECT CASE symbol WHEN 'AAPL' THEN 100 + (d = '2026-11-27')::int * 10
               WHEN 'MSFT' THEN 200 - (d = '2026-11-27')::int * 10 ELSE id * 10 END AS px) v
             WHERE symbol <> 'NOP'`);
+        await client.query(`INSERT INTO stock_prices (stock_id,trading_date,open,high,low,close,volume)
+            SELECT id, d::date, px, high, low, px, volume FROM stocks
+            CROSS JOIN (VALUES
+                ('2025-11-27',50,140,45,8000),
+                ('2025-12-31',110,115,90,8000),
+                ('2026-05-27',55,60,50,8000),
+                ('2026-08-27',125,130,95,8000),
+                ('2026-10-27',80,82,75,5000),
+                ('2026-11-20',88,90,86,4000)
+            ) AS prices(d,px,high,low,volume) WHERE symbol='AAPL'`);
         await client.query(`INSERT INTO stock_fundamentals (stock_id, fiscal_end, revenue, net_income, eps, assets, liabilities, equity, shares_outstanding)
             SELECT id, '2025-12-31', 10000, 1000, 5, 20000, 7000, 13000, 1000 FROM stocks WHERE symbol='AAPL'`);
     });

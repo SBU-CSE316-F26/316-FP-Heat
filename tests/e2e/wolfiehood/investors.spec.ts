@@ -1,4 +1,53 @@
-import { expect, signIn, test } from './fixtures';
+import { expect, seedWolfiehood, signIn, test } from './fixtures';
+
+test('orders the investor leaderboard across both pages for all six sorts', async ({ page }) => {
+    const alpha = 'Leaderboard Alpha';
+    const beta = 'Leaderboard Beta';
+    const zulu = 'Leaderboard Zulu';
+    const middle = Array.from({ length: 19 }, (_, i) => `Leaderboard Middle ${String(i + 1).padStart(2, '0')}`);
+    // These accounts have no positions. Cash gives the public accounts +1%, -2%, or 0% return.
+    await seedWolfiehood(`WITH members AS (
+        INSERT INTO users (email, username, password_hash, share_portfolio, cash)
+        SELECT 'rank-' || n || '@example.test', name, (SELECT password_hash FROM users WHERE id=1),
+               name<>$4, CASE name WHEN $2 THEN 101000 WHEN $3 THEN 98000 WHEN $4 THEN 150000 ELSE 100000 END
+        FROM unnest($1::text[]) WITH ORDINALITY AS names(name,n) ORDER BY n
+        RETURNING id, username
+    )
+    INSERT INTO lists (owner_id, published_at)
+    SELECT id, now() FROM members
+    CROSS JOIN LATERAL generate_series(1, CASE username WHEN $3 THEN 2 WHEN $4 THEN 1 ELSE 0 END)`,
+    [[alpha, beta, ...middle, zulu], alpha, beta, zulu]);
+
+    const expected = {
+        'return:desc': [alpha, ...middle, beta, zulu],
+        'return:asc': [beta, ...middle, alpha, zulu],
+        'publishedLists:desc': [beta, zulu, alpha, ...middle],
+        'publishedLists:asc': [alpha, ...middle, zulu, beta],
+        'username:asc': [alpha, beta, ...middle, zulu],
+        'username:desc': [zulu, ...[...middle].reverse(), beta, alpha]
+    };
+    await page.goto('/investors');
+    await page.getByLabel('Find investor by username').fill('Leaderboard');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByText('Page 1 of 2 · 22 results')).toBeVisible();
+    const names = page.getByRole('rowheader').getByRole('link');
+    const previous = page.getByRole('button', { name: 'Previous' });
+    const next = page.getByRole('button', { name: 'Next' });
+    for (const [sort, order] of Object.entries(expected)) {
+        await test.step(sort, async () => {
+            await page.getByRole('combobox', { name: 'Sort by' }).selectOption(sort);
+            await expect(page.getByText('Page 1 of 2 · 22 results')).toBeVisible();
+            await expect(names).toHaveText(order.slice(0, 20));
+            await expect(previous).toBeDisabled();
+            await next.click();
+            await expect(page.getByText('Page 2 of 2 · 22 results')).toBeVisible();
+            await expect(names).toHaveText(order.slice(20));
+            await expect(next).toBeDisabled();
+        });
+    }
+    await previous.click();
+    await expect(names).toHaveText(expected['username:desc'].slice(0, 20));
+});
 
 test('ranks the latest opinion per investor and restores prior opinions after deletion', async ({ page }) => {
     await signIn(page.request, 'Opinion Author');

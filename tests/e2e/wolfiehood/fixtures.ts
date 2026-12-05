@@ -1,4 +1,5 @@
 import { expect, test as base } from '@playwright/test';
+import pg from 'pg';
 
 const resetUrl = 'http://127.0.0.1:4200/test/reset';
 
@@ -16,6 +17,19 @@ export const test = base.extend<{ resetWolfiehood: void }>({
 });
 
 export { expect } from '@playwright/test';
+
+export async function seedWolfiehood(sql: string, values: unknown[] = []) {
+    const client = new pg.Client({
+        host: '127.0.0.1', port: Number(process.env.E2E_DATABASE_PORT ?? 54100),
+        database: 'wolfiehood_test', user: 'postgres', password: 'postgres'
+    });
+    await client.connect();
+    try {
+        await client.query(sql, values);
+    } finally {
+        await client.end();
+    }
+}
 
 export async function signIn(request: import('@playwright/test').APIRequestContext, username = 'Test Investor') {
     const email = username.toLowerCase().replace(/\W+/g, '.') + '@example.test';
